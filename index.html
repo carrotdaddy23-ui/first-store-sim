@@ -164,6 +164,25 @@ textarea{font:inherit;font-size:13px;width:100%;min-height:96px;border:1px solid
 @keyframes sheet{from{transform:translateY(110%)}}
 .sheet .card{background:var(--panel);border-radius:20px;padding:18px 16px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;animation:sheet .45s cubic-bezier(.2,1.2,.3,1) both}
 .sheet small{color:var(--sub);font-size:12.5px}
+.sheet .card{border-top:7px solid var(--accent)} .sheet .card[data-tone=crisis]{border-top-color:var(--bad)} .sheet .card[data-tone=chance]{border-top-color:var(--good)}
+@keyframes emo{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.emo{font-size:58px;line-height:1;align-self:center;animation:emo .55s cubic-bezier(.3,1.5,.5,1) both}
+.emo.spin{animation:spin .45s linear infinite}
+.sheet button.go{align-items:center;text-align:center}
+.chips i.r{background:var(--bad);color:var(--panel)}
+.sheet .chips{justify-content:center} .sheet .chips i{font-size:14px;padding:3px 10px}
+.stack{display:flex;height:24px;border-radius:8px;overflow:hidden;border:2px solid var(--ink)}
+.stack i{min-width:2px}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.panel.enter .stack{animation:wipe .9s .35s cubic-bezier(.2,.8,.2,1) both}
+.lg{list-style:none;display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;padding:0;margin:0;color:var(--sub)}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px} .lg b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+svg.line{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px}
+@keyframes drawl{to{stroke-dashoffset:0}}
+svg.line .ln{stroke-dasharray:1;stroke-dashoffset:0}
+.panel.enter svg.line .ln{stroke-dashoffset:1;animation:drawl 1.3s .4s ease-out forwards}
+.items b{font-size:24px;line-height:1.1}
 .sheet button{text-align:left;padding:11px 13px;display:flex;flex-direction:column;gap:1px;border-width:2px}
 .sheet button b{font-family:var(--display);font-weight:400;font-size:16.5px} .sheet button span{font-size:12.5px;color:var(--sub)}
 .spot.re{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:11px 12px}
@@ -231,36 +250,36 @@ textarea{font:inherit;font-size:13px;width:100%;min-height:96px;border:1px solid
 </div>
 
 <div class="d3" id="d3" hidden><div class="bar"><b>매장 꾸미기</b><a href="store3d/index.html" target="_blank" rel="noopener">화면이 비면 새 탭에서 열기</a><button class="go" id="d3done" style="width:auto">이 매장으로 장사한다</button></div><iframe id="d3f" title="3D 매장 꾸미기"></iframe></div>
-<div class="sheet" id="sheet" hidden><div class="card"><small id="askm"></small><h2 id="askt"></h2><p class="hint" id="askd"></p><div id="askb" style="display:grid;gap:8px"></div></div></div>
+<div class="sheet" id="sheet" hidden><div class="card" id="askc"><div class="emo" id="aske"></div><small id="askm" style="text-align:center"></small><h2 id="askt"></h2><p class="hint" id="askd"></p><div id="askb" style="display:grid;gap:8px"></div></div></div>
 <canvas class="fx" id="fx" hidden></canvas>
 <script>
 const IDX = {"areas":[{"id":"doksan","n":"독산역","sido":"서울","gu":"금천구","lat":37.46607,"lon":126.88948,"ym":"202609","ride":[37122,38089,38051,37134,36835,19072,14090],"lines":["경부선"],"cnt":[7,51,15,95,20,10,11,49,51,1,4],"food":346,"rent":8.7,"list":28,"ab":{"chicken":{"b":765,"cl":31.0},"cafe":{"b":865,"cl":20.4},"bunsik":{"b":1371,"cl":7.4},"korean":{"b":1946,"cl":15.9},"pub":{"b":1176,"cl":14.7},"bakery":{"b":1030,"cl":0.0},"pizza":{"b":1013,"cl":7.0},"cvs":{"b":4052,"cl":8.9},"ucafe":{"b":389,"cl":20.4},"ice":{"b":616,"cl":7.4},"wash":{"b":478,"cl":0.0}}},{"id":"sillim","n":"신림역","sido":"서울","gu":"관악구","lat":37.48423,"lon":126.92968,"ym":"202609","ride":[115875,117092,120783,119293,122233,97437,75082],"lines":["2호선"],"cnt":[47,144,65,310,183,49,31,75,144,7,29],"food":1374,"rent":12.7,"list":139,"ab":{"chicken":{"b":547,"cl":26.5},"cafe":{"b":864,"cl":26.5},"bunsik":{"b":1195,"cl":18.3},"korean":{"b":2133,"cl":19.9},"pub":{"b":1849,"cl":20.9},"bakery":{"b":1059,"cl":9.9},"pizza":{"b":1542,"cl":12.2},"cvs":{"b":8180,"cl":15.8},"ucafe":{"b":389,"cl":26.5},"ice":{"b":1642,"cl":2.8},"wash":{"b":508,"cl":13.9}}},{"id":"konkuk","n":"건대입구역","sido":"서울","gu":"광진구","lat":37.54044,"lon":127.07086,"ym":"202609","ride":[109079,109220,113920,113325,118729,129141,80161],"lines":["2호선","7호선"],"cnt":[35,200,62,248,149,42,35,75,200,1,6],"food":1289,"rent":15.0,"list":100,"ab":{"chicken":{"b":1041,"cl":9.0},"cafe":{"b":1333,"cl":16.8},"bunsik":{"b":965,"cl":16.2},"korean":{"b":1980,"cl":19.5},"pub":{"b":1458,"cl":15.8},"bakery":{"b":1405,"cl":6.0},"pizza":{"b":934,"cl":6.4},"cvs":{"b":5109,"cl":5.4},"ucafe":{"b":600,"cl":16.8},"ice":{"b":616,"cl":7.7},"wash":{"b":957,"cl":5.2}}},{"id":"nowon","n":"노원역","sido":"서울","gu":"노원구","lat":37.65459,"lon":127.06049,"ym":"202609","ride":[91882,93235,97238,94439,98938,77765,56099],"lines":["4호선","7호선"],"cnt":[32,107,35,183,79,37,20,44,107,5,5],"food":853,"rent":16.8,"list":10,"ab":{"chicken":{"b":721,"cl":18.8},"cafe":{"b":1773,"cl":12.2},"bunsik":{"b":612,"cl":9.6},"korean":{"b":3100,"cl":15.0},"pub":{"b":2405,"cl":12.0},"bakery":{"b":1268,"cl":23.3},"pizza":{"b":1268,"cl":8.0},"cvs":{"b":5589,"cl":6.9},"ucafe":{"b":734,"cl":12.2},"ice":{"b":648,"cl":12.2},"wash":{"b":675,"cl":0.0}}},{"id":"mangwon","n":"망원역","sido":"서울","gu":"마포구","lat":37.55603,"lon":126.91013,"ym":"202609","ride":[33410,34448,34964,35899,38355,35663,26614],"lines":["6호선"],"cnt":[54,275,58,277,105,104,39,66,275,2,12],"food":1440,"rent":15.8,"list":124,"ab":{"chicken":{"b":518,"cl":22.2},"cafe":{"b":646,"cl":16.6},"bunsik":{"b":986,"cl":19.5},"korean":{"b":2308,"cl":14.7},"pub":{"b":1223,"cl":20.0},"bakery":{"b":506,"cl":9.1},"pizza":{"b":979,"cl":24.0},"cvs":{"b":3605,"cl":8.6},"ucafe":{"b":291,"cl":16.6},"ice":{"b":1093,"cl":12.7},"wash":{"b":394,"cl":2.7}}},{"id":"seongsu","n":"성수역","sido":"서울","gu":"성동구","lat":37.54457,"lon":127.0561,"ym":"202609","ride":[128090,121900,123449,132363,141851,121480,100758],"lines":["2호선"],"cnt":[14,190,30,246,60,52,36,67,190,0,2],"food":1034,"rent":16.5,"list":50,"ab":{"chicken":{"b":1221,"cl":11.3},"cafe":{"b":1073,"cl":13.1},"bunsik":{"b":1002,"cl":9.1},"korean":{"b":2989,"cl":10.4},"pub":{"b":1972,"cl":23.6},"bakery":{"b":670,"cl":10.8},"pizza":{"b":1137,"cl":6.1},"cvs":{"b":5777,"cl":11.4},"ucafe":{"b":483,"cl":13.1},"ice":{"b":1025,"cl":9.4},"wash":{"b":359,"cl":17.0}}},{"id":"suyu","n":"수유역","sido":"서울","gu":"강북구","lat":37.63799,"lon":127.02572,"ym":"202609","ride":[74748,75580,77356,75119,77368,59267,45692],"lines":["4호선"],"cnt":[44,147,52,330,208,25,33,83,147,1,18],"food":1381,"rent":10.3,"list":127,"ab":{"chicken":{"b":806,"cl":43.7},"cafe":{"b":582,"cl":15.6},"bunsik":{"b":768,"cl":20.5},"korean":{"b":1834,"cl":21.6},"pub":{"b":2406,"cl":20.9},"bakery":{"b":1503,"cl":14.2},"pizza":{"b":1939,"cl":0.0},"cvs":{"b":4957,"cl":8.4},"ucafe":{"b":275,"cl":15.6},"ice":{"b":1633,"cl":9.0},"wash":{"b":359,"cl":7.5}}},{"id":"suwon","n":"수원역","sido":"경기","gu":"수원시","lat":37.26581,"lon":126.99991,"ym":"202609","ride":[98452,97894,101154,103991,109694,117672,93286],"lines":["경부선","분당선"],"cnt":[14,102,34,148,111,23,15,50,102,4,3],"food":818,"rent":16.7,"list":17,"ab":{}},{"id":"bucheon","n":"부천역","sido":"경기","gu":"부천시","lat":37.48411,"lon":126.78273,"ym":"202609","ride":[67600,66972,69688,67515,69670,61782,46371],"lines":["경인선"],"cnt":[41,163,60,294,216,37,20,66,163,2,9],"food":1455,"rent":7.2,"list":39,"ab":{}},{"id":"beomgye","n":"범계역","sido":"경기","gu":"안양시","lat":37.38991,"lon":126.95091,"ym":"202609","ride":[61627,63367,64853,64013,65688,50083,34411],"lines":["과천선"],"cnt":[17,122,25,156,52,36,22,53,122,3,2],"food":748,"rent":20.0,"list":10,"ab":{}},{"id":"yatap","n":"야탑역","sido":"경기","gu":"성남시","lat":37.4113,"lon":127.12871,"ym":"202609","ride":[56460,57027,60031,57932,59720,39922,29428],"lines":["분당선"],"cnt":[24,83,34,140,85,34,25,40,83,0,4],"food":708,"rent":13.0,"list":9,"ab":{}},{"id":"uijeongbu","n":"의정부역","sido":"경기","gu":"의정부시","lat":37.7377,"lon":127.04605,"ym":"202609","ride":[40626,40361,42057,40679,43080,39700,30502],"lines":["경원선"],"cnt":[47,167,98,411,226,45,39,89,167,6,10],"food":1714,"rent":11.0,"list":33,"ab":{}}],"est":{"chicken":{"b":803,"cl":23.2},"cafe":{"b":1019,"cl":17.3},"bunsik":{"b":986,"cl":14.4},"korean":{"b":2327,"cl":16.7},"pub":{"b":1784,"cl":18.3},"bakery":{"b":1063,"cl":10.5},"pizza":{"b":1259,"cl":9.1},"cvs":{"b":5324,"cl":9.3},"ucafe":{"b":459,"cl":17.3},"ice":{"b":1026,"cl":8.7},"wash":{"b":598,"cl":6.6}},"city":{"chicken":{"b":541,"p25":219,"p75":1139,"season":[0.895,1.072,1.036,0.996],"dow":[0.118,0.14,0.145,0.153,0.177,0.158,0.109],"tm":[0.075,0.005,0.04,0.057,0.409,0.415],"frShare":0.616,"cl":16.3,"op":14.7,"n":4188},"cafe":{"b":456,"p25":207,"p75":957,"season":[0.93,1.055,1.045,0.97],"dow":[0.135,0.15,0.15,0.152,0.16,0.14,0.113],"tm":[0.007,0.151,0.362,0.242,0.197,0.042],"frShare":0.25,"cl":15.6,"op":13.7,"n":22229},"bunsik":{"b":622,"p25":267,"p75":1183,"season":[0.948,1.039,0.991,1.022],"dow":[0.136,0.149,0.149,0.152,0.161,0.147,0.105],"tm":[0.02,0.095,0.344,0.17,0.301,0.071],"frShare":0.221,"cl":16.0,"op":13.8,"n":9367},"korean":{"b":1648,"p25":972,"p75":2689,"season":[0.947,1.034,0.995,1.025],"dow":[0.129,0.144,0.146,0.151,0.166,0.154,0.109],"tm":[0.037,0.02,0.288,0.096,0.403,0.157],"frShare":0.112,"cl":14.9,"op":14.6,"n":50304},"pub":{"b":878,"p25":478,"p75":1692,"season":[0.93,1.047,1.002,1.02],"dow":[0.107,0.129,0.132,0.141,0.172,0.191,0.127],"tm":[0.246,0.013,0.064,0.037,0.229,0.411],"frShare":0.109,"cl":17.3,"op":9.7,"n":13615},"bakery":{"b":1226,"p25":556,"p75":2433,"season":[0.982,0.997,0.987,1.034],"dow":[0.131,0.142,0.149,0.145,0.161,0.152,0.12],"tm":[0.002,0.16,0.264,0.247,0.278,0.049],"frShare":0.229,"cl":12.0,"op":14.2,"n":5607},"pizza":{"b":659,"p25":247,"p75":1570,"season":[0.931,1.025,1.049,0.994],"dow":[0.126,0.134,0.139,0.142,0.155,0.161,0.141],"tm":[0.028,0.064,0.304,0.184,0.34,0.081],"frShare":0.531,"cl":15.8,"op":14.2,"n":5001},"cvs":{"b":3750,"p25":2115,"p75":5699,"season":[0.936,1.024,1.045,0.995],"dow":[0.141,0.147,0.145,0.147,0.157,0.142,0.122],"tm":[0.083,0.156,0.157,0.161,0.284,0.159],"frShare":0.731,"cl":10.2,"op":6.4,"n":6474},"ucafe":{"b":205,"p25":93,"p75":431,"season":[0.93,1.055,1.045,0.97],"dow":[0.135,0.15,0.15,0.152,0.16,0.14,0.113],"tm":[0.007,0.151,0.362,0.242,0.197,0.042],"frShare":0.25,"cl":15.6,"op":13.7,"n":22229},"ice":{"b":1056,"p25":404,"p75":2220,"season":[0.978,0.974,1.047,1.001],"dow":[0.143,0.143,0.139,0.142,0.155,0.153,0.125],"tm":[0.032,0.141,0.188,0.227,0.311,0.101],"frShare":0.269,"cl":8.6,"op":16.3,"n":9611},"wash":{"b":379,"p25":149,"p75":674,"season":[0.961,1.173,0.794,1.072],"dow":[0.13,0.12,0.12,0.12,0.14,0.18,0.19],"tm":[0.016,0.155,0.218,0.278,0.29,0.043],"frShare":0.144,"cl":6.5,"op":8.5,"n":3883}}};
 /* 업종별 가정값. 매출 기준선(점포당 월 매장 매출)만 실데이터고 나머지는 전부 가정이다.
    tk: 객단가 = 대표 메뉴 가격 x tk, turn: 좌석 하나가 하루에 받는 주문 수(0 이면 좌석 한도 없음), del: 전체 매출 중 배달 비중, cap: 하루 처리 건수 [사장 혼자, 직원 1명당], seat: 좌석이 매장 매출에 미치는 정도 */
 const ITEMS = {
-  chicken:{n:'치킨집', ic:'닭', menu:'후라이드 한 마리', price:20000, tk:1.18, del:.62, el:1.5, cogs:{ind:.42,fr:.50}, intr:{ind:170,fr:220}, equip:1300, fran:1800, roy:30, stock:300, cap:[45,35], hrs:11, util:110, seat:.5, seatDef:16, turn:3, lic:'일반음식점', kit:1,
+  chicken:{n:'치킨집', ic:'🍗', menu:'후라이드 한 마리', price:20000, tk:1.18, del:.62, el:1.5, cogs:{ind:.42,fr:.50}, intr:{ind:170,fr:220}, equip:1300, fran:1800, roy:30, stock:300, cap:[45,35], hrs:11, util:110, seat:.5, seatDef:16, turn:3, lic:'일반음식점', kit:1,
     d:'매출의 60%쯤이 배달이다. 자리보다 배달 수수료와 재료비가 손익을 가른다.'},
-  cafe:{n:'카페', ic:'잔', menu:'아메리카노', price:3500, tk:1.85, del:.12, el:1.2, cogs:{ind:.33,fr:.38}, intr:{ind:220,fr:260}, equip:1800, fran:1500, roy:25, stock:200, cap:[130,110], hrs:12, util:90, seat:1, seatDef:18, turn:8, lic:'휴게음식점', kit:0,
+  cafe:{n:'카페', ic:'☕', menu:'아메리카노', price:3500, tk:1.85, del:.12, el:1.2, cogs:{ind:.33,fr:.38}, intr:{ind:220,fr:260}, equip:1800, fran:1500, roy:25, stock:200, cap:[130,110], hrs:12, util:90, seat:1, seatDef:18, turn:8, lic:'휴게음식점', kit:0,
     d:'재료비는 낮지만 객단가도 낮다. 임대료를 감당할 만큼 잔 수가 나오는 자리인지가 전부다.'},
-  bunsik:{n:'분식집', ic:'분', menu:'김밥 한 줄', price:4000, tk:2.25, del:.35, el:1.4, cogs:{ind:.38,fr:.43}, intr:{ind:160,fr:200}, equip:900, fran:1200, roy:20, stock:200, cap:[75,60], hrs:12, util:80, seat:.7, seatDef:14, turn:6, lic:'일반음식점', kit:1,
+  bunsik:{n:'분식집', ic:'🍢', menu:'김밥 한 줄', price:4000, tk:2.25, del:.35, el:1.4, cogs:{ind:.38,fr:.43}, intr:{ind:160,fr:200}, equip:900, fran:1200, roy:20, stock:200, cap:[75,60], hrs:12, util:80, seat:.7, seatDef:14, turn:6, lic:'일반음식점', kit:1,
     d:'초기 비용이 가장 적다. 손이 많이 가서 혼자서는 점심 한 시간을 못 받아낸다.'},
-  korean:{n:'백반·국밥집', ic:'밥', menu:'백반 한 상', price:9000, tk:1.15, del:.15, el:1.5, cogs:{ind:.38,fr:.42}, intr:{ind:180,fr:230}, equip:1500, fran:1500, roy:30, stock:300, cap:[70,55], hrs:12, util:130, seat:1, seatDef:24, turn:4.5, lic:'일반음식점', kit:1,
+  korean:{n:'백반·국밥집', ic:'🍚', menu:'백반 한 상', price:9000, tk:1.15, del:.15, el:1.5, cogs:{ind:.38,fr:.42}, intr:{ind:180,fr:230}, equip:1500, fran:1500, roy:30, stock:300, cap:[70,55], hrs:12, util:130, seat:1, seatDef:24, turn:4.5, lic:'일반음식점', kit:1,
     d:'점심 직장인과 저녁 동네 손님이 받쳐 주면 가장 안정적이다. 좌석 수가 곧 매출 한도다.'},
-  pub:{n:'호프·주점', ic:'맥', menu:'생맥주 500cc', price:4500, tk:8.4, del:.04, el:1.3, cogs:{ind:.35,fr:.40}, intr:{ind:200,fr:250}, equip:1000, fran:1500, roy:30, stock:300, cap:[18,16], hrs:10, util:100, seat:1, seatDef:28, turn:0.7, lic:'일반음식점', kit:1,
+  pub:{n:'호프·주점', ic:'🍺', menu:'생맥주 500cc', price:4500, tk:8.4, del:.04, el:1.3, cogs:{ind:.35,fr:.40}, intr:{ind:200,fr:250}, equip:1000, fran:1500, roy:30, stock:300, cap:[18,16], hrs:10, util:100, seat:1, seatDef:28, turn:0.7, lic:'일반음식점', kit:1,
     d:'금·토 이틀이 한 주 매출의 3분의 1을 넘는다. 밤 장사라 사장 체력이 먼저 닳는다.'},
-  bakery:{n:'빵집', ic:'빵', menu:'소금빵', price:3000, tk:3.2, del:.05, el:1.3, cogs:{ind:.36,fr:.55}, intr:{ind:230,fr:280}, equip:3500, fran:2500, roy:0, stock:300, cap:[70,60], hrs:13, util:130, seat:.3, seatDef:8, turn:0, lic:'제과점', kit:1,
+  bakery:{n:'빵집', ic:'🥐', menu:'소금빵', price:3000, tk:3.2, del:.05, el:1.3, cogs:{ind:.36,fr:.55}, intr:{ind:230,fr:280}, equip:3500, fran:2500, roy:0, stock:300, cap:[70,60], hrs:13, util:130, seat:.3, seatDef:8, turn:0, lic:'제과점', kit:1,
     d:'오븐·발효기 같은 설비가 비싸다. 새벽 생산이라 하루가 가장 길다.'},
-  pizza:{n:'피자·버거', ic:'피', menu:'세트 메뉴', price:11000, tk:1.6, del:.55, el:1.5, cogs:{ind:.38,fr:.45}, intr:{ind:170,fr:230}, equip:1500, fran:1500, roy:40, stock:300, cap:[45,35], hrs:11, util:110, seat:.4, seatDef:12, turn:4, lic:'휴게음식점', kit:1,
+  pizza:{n:'피자·버거', ic:'🍕', menu:'세트 메뉴', price:11000, tk:1.6, del:.55, el:1.5, cogs:{ind:.38,fr:.45}, intr:{ind:170,fr:230}, equip:1500, fran:1500, roy:40, stock:300, cap:[45,35], hrs:11, util:110, seat:.4, seatDef:12, turn:4, lic:'휴게음식점', kit:1,
     d:'가맹점 비중이 절반을 넘는 업종이다. 배달 비중이 높아 수수료 구조부터 봐야 한다.'},
-  cvs:{n:'편의점', ic:'편', menu:'평균 구매액', price:7200, tk:1, del:0, el:0, cogs:{fr:.79}, intr:{fr:0}, equip:0, fran:2200, roy:0, stock:0, cap:[140,110], hrs:12, util:60, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0, frOnly:1, vat:.012,
+  cvs:{n:'편의점', ic:'🏪', menu:'평균 구매액', price:7200, tk:1, del:0, el:0, cogs:{fr:.79}, intr:{fr:0}, equip:0, fran:2200, roy:0, stock:0, cap:[140,110], hrs:12, util:60, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0, frOnly:1, vat:.012,
     d:'가맹 전용. 매출이익의 약 70%만 점주 몫이고 인테리어·집기는 본사가 댄다. 24시간을 누가 지키느냐가 문제다.'},
-  ucafe:{n:'무인 카페', ic:'무', menu:'아메리카노', price:2000, tk:1.5, del:0, el:1.6, cogs:{ind:.34,fr:.40}, intr:{ind:140,fr:170}, equip:3200, fran:900, roy:25, stock:100, cap:[9999,0], hrs:1.5, util:60, seat:0, seatDef:0, turn:0, lic:'휴게음식점', kit:0,
+  ucafe:{n:'무인 카페', ic:'🤖', menu:'아메리카노', price:2000, tk:1.5, del:0, el:1.6, cogs:{ind:.34,fr:.40}, intr:{ind:140,fr:170}, equip:3200, fran:900, roy:25, stock:100, cap:[9999,0], hrs:1.5, util:60, seat:0, seatDef:0, turn:0, lic:'휴게음식점', kit:0,
     un:1, compK:.08, shrink:.01, rv:'카페(유인 포함)', px:'카페 매장 매출의 45%',
     d:'사람 대신 커피 머신 값이 든다. 인건비는 없지만 가격을 올릴 수 없어서, 잔 수가 안 나오면 월세도 못 낸다.'},
-  ice:{n:'무인 아이스크림', ic:'빙', menu:'평균 구매액', price:6500, tk:1, del:0, el:1.8, cogs:{ind:.68,fr:.70}, intr:{ind:70,fr:90}, equip:700, fran:500, roy:0, stock:900, cap:[9999,0], hrs:1.5, util:75, vat:.025, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
+  ice:{n:'무인 아이스크림', ic:'🍦', menu:'평균 구매액', price:6500, tk:1, del:0, el:1.8, cogs:{ind:.68,fr:.70}, intr:{ind:70,fr:90}, equip:700, fran:500, roy:0, stock:900, cap:[9999,0], hrs:1.5, util:75, vat:.025, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
     un:1, compK:.15, shrink:.02, rv:'아이스크림 할인점', px:'슈퍼마켓 매출의 50%',
     d:'가장 싸게 열 수 있다. 그래서 옆에 하나 더 생기기도 가장 쉽다. 남는 건 매출의 30%가 안 된다.'},
-  wash:{n:'셀프빨래방', ic:'빨', menu:'세탁+건조 한 번', price:9500, tk:1, del:0, el:1.2, cogs:{ind:.27,fr:.29}, intr:{ind:150,fr:180}, equip:9000, fran:800, roy:20, stock:50, cap:[70,0], hrs:1.5, util:30, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
+  wash:{n:'셀프빨래방', ic:'🧺', menu:'세탁+건조 한 번', price:9500, tk:1, del:0, el:1.2, cogs:{ind:.27,fr:.29}, intr:{ind:150,fr:180}, equip:9000, fran:800, roy:20, stock:50, cap:[70,0], hrs:1.5, util:30, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
     un:1, compK:.15, shrink:0, rv:'셀프빨래방', px:'세탁소 매출의 160%',
     d:'세탁기·건조기 값이 초기 투자의 대부분이다. 원룸과 1인 가구가 많은 주거지가 맞고, 기계 대수가 매출 한도다.'},
 };
@@ -287,26 +306,60 @@ const EV = [
 ];
 /* 달마다 가끔 나오는 선택. [버튼 이름, 결과 설명, 적용 함수(기록에 남길 문장을 돌려준다)] */
 const DL = [
-  {t:'건물주가 다음 달부터 월세를 5% 올리겠다고 한다', d:'환산보증금이 기준 안이면 법으로 연 5%까지만 올릴 수 있다. 5%는 그 한도다.',
+  {e:'🏢',k:'crisis',t:'건물주가 다음 달부터 월세를 5% 올리겠다고 한다', d:'환산보증금이 기준 안이면 법으로 연 5%까지만 올릴 수 있다. 5%는 그 한도다.',
    a:['받아들인다','월세가 5% 오른 채로 계속 간다', S=>{ S.rentUp+=.05; return '월세 인상을 받아들였다'; }],
    b:['주변 시세를 들고 협상한다','절반 확률로 동결, 아니면 그대로 5% 인상', S=>{ if(S.rnd()<.5) return '협상이 통했다. 월세가 동결됐다'; S.rentUp+=.05; return '협상이 통하지 않았다. 월세가 5% 올랐다'; }]},
-  {t:'직원이 급여를 올려 달라고 한다', need:S=>S.staff>0, d:'근처 가게가 더 준다고 한다.',
+  {e:'💸',k:'fork',t:'직원이 급여를 올려 달라고 한다', need:S=>S.staff>0, d:'근처 가게가 더 준다고 한다.',
    a:['월 20만 원 올려 준다','직원 한 명당 인건비가 계속 20만 원 는다', S=>{ S.wageUp+=20; return '직원 급여를 올렸다'; }],
    b:['지금은 어렵다고 한다','이번 달 한 명이 그만두고 구인에 30만 원이 든다', S=>{ S.ev={out:1}; S.cash-=30; S.cur.cost+=30; return '직원이 그만뒀다. 한 달 동안 일손이 한 명분 모자랐다'; }]},
-  {t:'별점 1점 리뷰가 달렸다. 내용은 억울하다', d:'이물질이 나왔다는데 확인할 방법이 없다.',
+  {e:'⭐',k:'crisis',t:'별점 1점 리뷰가 달렸다. 내용은 억울하다', d:'이물질이 나왔다는데 확인할 방법이 없다.',
    a:['사과하고 환불한다','10만 원을 쓰고 평판은 조금만 떨어진다', S=>{ S.cash-=10; S.cur.cost+=10; S.rep-=.02; return '사과 댓글을 달고 환불했다'; }],
    b:['사실이 아니라고 반박한다','캡처가 돌면 평판이 크게 떨어진다', S=>{ S.rep-=.09; return '반박 댓글이 동네 커뮤니티에 캡처돼 돌았다'; }]},
-  {t:'옆 가게가 가격을 10% 내렸다', need:()=>IT.el>0,
+  {e:'🏷️',k:'fork',t:'옆 가게가 가격을 10% 내렸다', need:()=>IT.el>0,
    a:['따라서 내린다','가격이 8% 내려간 채로 간다. 손님은 지키지만 마진이 준다', S=>{ S.pp=Math.max(.85,S.pp-.08); return '가격을 따라 내렸다'; }],
    b:['가격을 지킨다','이번 달 손님이 12% 준다', S=>{ S.ev={hall:.88,del:.88}; return '가격을 지켰다. 한 달 동안 손님이 줄었다'; }]},
-  {t:'배달앱 담당자가 광고 상품을 권한다', need:S=>IT.del>.03&&S.app, d:'상단 노출 한 달에 40만 원.',
+  {e:'📱',k:'fork',t:'배달앱 담당자가 광고 상품을 권한다', need:S=>IT.del>.03&&S.app, d:'상단 노출 한 달에 40만 원.',
    a:['한 달 써 본다','40만 원을 내고 이번 달 배달 주문이 25% 는다', S=>{ S.cash-=40; S.cur.cost+=40; S.ev={del:1.25}; return '배달앱 광고를 한 달 썼다'; }],
    b:['거절한다','달라지는 것은 없다', S=>'배달앱 광고를 거절했다']},
-  {t:'몸살이 났다', need:S=>!IT.un&&S.staff===0, d:'혼자 하는 가게라 대신 설 사람이 없다.',
+  {e:'🤒',k:'crisis',t:'몸살이 났다', need:S=>!IT.un&&S.staff===0, d:'혼자 하는 가게라 대신 설 사람이 없다.',
    a:['사흘 문을 닫는다','이번 달 매출이 10% 준다', S=>{ S.ev={hall:.9,del:.9}; return '사흘 쉬었다'; }],
    b:['약 먹고 버틴다','실수가 늘어 평판이 떨어진다', S=>{ S.rep-=.06; return '아픈 채로 버텼다. 주문 실수가 늘었다'; }]},
+  // 아래는 판이 크게 흔들리는 선택. 네 번째 값이 1 이면 운이 갈린다. 결과 문장 앞의 +, - 는 좋은 결과, 나쁜 결과 표시다
+  {e:'🤝',k:'chance',t:'단골손님이 가게를 넘기라고 한다', need:S=>S.months.length>=4&&S.months[S.months.length-1].profit>100, d:S=>`권리금 ${won(offer(S))}을 부른다. 지금 장사가 되는 가게라서 나온 값이다.`,
+   a:['넘기고 손을 턴다','여기서 장사가 끝나고 결산한다', S=>{ S.sold=offer(S); S.endNow=true; return '+가게를 권리금 '+won(S.sold)+'에 넘겼다'; }],
+   b:['아직 더 키워 본다','달라지는 것은 없다', S=>'제안을 거절하고 장사를 이어 갔다']},
+  {e:'📞',k:'fork',t:'전 직장 팀장에게서 전화가 왔다', need:S=>!IT.un&&S.months.length>=3, d:'"자리 났는데 돌아올 생각 없어?" 연봉도 조금 올려 준다고 한다.',
+   a:['가게를 정리하고 돌아간다','여기서 장사가 끝나고 결산한다', S=>{ S.endNow=true; return '가게를 정리하고 회사로 돌아갔다'; }],
+   b:['이 길로 간다고 답한다','돌아갈 다리가 끊긴다', S=>{ S.rep+=.03; return '+거절했다. 마음을 정하니 손님 응대가 달라졌다'; }]},
+  {e:'🎥',k:'chance',t:'구독자 30만 먹방 유튜버가 협찬을 제안한다', need:()=>!IT.un&&IT.lic!=='자유업', d:'협찬비 50만 원. 영상이 터질지는 아무도 모른다.',
+   a:['50만 원을 내고 찍는다','터지면 이번 달 손님이 35% 늘고 평판이 오른다', S=>{ S.cash-=50; S.cur.cost+=50; if(S.rnd()<.55){ S.ev={hall:1.35,del:1.35}; S.rep+=.07; return '+영상이 터졌다. 한 달 내내 줄을 섰다'; } return '-조회수가 안 나왔다. 50만 원만 나갔다'; },1],
+   b:['거절한다','달라지는 것은 없다', S=>'협찬 제안을 거절했다']},
+  {e:'🏗️',k:'crisis',t:'건물이 팔렸다. 새 건물주가 월세를 15% 올리자고 한다', d:'환산보증금이 기준 안이라면 5%를 넘는 인상은 거절할 수 있다.',
+   a:['법대로 5%만 올리겠다고 한다','대부분 5%로 끝나지만 사이가 틀어질 수 있다', S=>{ S.rentUp+=.05; if(S.rnd()<.35){ S.cash-=100; S.cur.cost+=100; return '-5%로 막았지만 건물주가 누수 수리를 미뤘다. 내 돈 100만 원으로 고쳤다'; } return '+5% 인상으로 정리됐다'; },1],
+   b:['15%를 받아들인다','월세가 15% 오른 채로 계속 간다', S=>{ S.rentUp+=.15; return '-월세 15% 인상을 받아들였다'; }]},
+  {e:'🏪',k:'crisis',t:'바로 옆에 대형 프랜차이즈가 들어온다', need:()=>!IT.frOnly,
+   a:['오픈 날에 맞춰 할인 행사를 한다','행사비 80만 원으로 단골을 지킨다', S=>{ S.cash-=80; S.cur.cost+=80; S.comp+=1; return '맞불 행사로 단골을 지켰다. 그래도 경쟁점은 하나 늘었다'; }],
+   b:['지켜본다','돈은 안 들지만 손님을 크게 뺏길 수 있다', S=>{ S.comp+=1; if(S.rnd()<.6){ S.comp+=2; S.rep-=.04; return '-오픈 행사에 손님이 쏠렸다. 한동안 돌아오지 않았다'; } return '+생각보다 타격이 작았다'; },1]},
+  {e:'🚑',k:'crisis',t:'손님이 배탈이 났다며 보건소에 신고하겠다고 한다', need:()=>!IT.un&&IT.lic!=='자유업',
+   a:['사흘 닫고 전부 점검한다','60만 원이 들고 이번 달 매출이 10% 준다', S=>{ S.cash-=60; S.cur.cost+=60; S.ev={hall:.9,del:.9}; S.rep+=.02; return '문을 닫고 점검했다. 안내문을 본 손님들이 오히려 믿어 줬다'; }],
+   b:['우리 음식 탓이 아니라고 본다','대부분 넘어가지만 점검에서 걸리면 영업정지다', S=>{ if(S.rnd()<.3){ S.ev={hall:.5,del:.5}; S.rep-=.15; return '-위생 점검에서 지적받아 영업정지 15일을 받았다'; } return '+별일 없이 넘어갔다'; },1]},
+  {e:'⚖️',k:'crisis',t:'그만둔 직원이 주휴수당을 못 받았다며 노동청에 진정을 냈다', need:S=>S.staff>0&&S.months.length>=3,
+   a:['바로 계산해서 준다','150만 원이 나간다', S=>{ S.cash-=150; S.cur.cost+=150; return '밀린 수당 150만 원을 정산했다'; }],
+   b:['줄 게 없다고 버틴다','이기면 0원, 지면 두 배다', S=>{ if(S.rnd()<.6){ S.cash-=300; S.cur.cost+=300; S.rep-=.04; return '-근로감독에서 졌다. 300만 원을 물었다'; } return '+진정이 기각됐다'; },1]},
+  {e:'🍱',k:'chance',t:'근처 회사에서 100인분 단체 주문 문의가 왔다', need:()=>!IT.un&&IT.lic!=='자유업',
+   a:['선금을 받고 진행한다','절반은 다른 가게로 간다. 대신 떼일 일이 없다', S=>{ if(S.rnd()<.5){ S.cash+=90; S.cur.rev+=150; S.cur.cost+=60; return '+선금을 받고 100인분을 납품했다'; } return '선금 얘기에 다른 가게로 갔다'; },1],
+   b:['선금 없이 받는다','대부분 잘 끝나지만 당일 취소가 날 수 있다', S=>{ if(S.rnd()<.65){ S.cash+=90; S.cur.rev+=150; S.cur.cost+=60; return '+100인분을 납품했다'; } S.cash-=60; S.cur.cost+=60; return '-당일 아침에 취소됐다. 재료 60만 원어치를 버렸다'; },1]},
+  {e:'🌙',k:'crisis',t:'밤마다 매장이 동네 아지트가 됐다', need:()=>!!IT.un,
+   a:['출입 인증기와 야간 순찰을 단다','80만 원이 든다', S=>{ S.cash-=80; S.cur.cost+=80; S.rep+=.03; return '출입 인증을 달았다. 매장이 다시 깨끗해졌다'; }],
+   b:['그냥 둔다','기물이 망가지고 일반 손님이 끊길 수 있다', S=>{ if(S.rnd()<.6){ S.cash-=120; S.cur.cost+=120; S.rep-=.1; return '-기계가 파손됐고 동네에 소문이 났다'; } return '+며칠 뒤 잠잠해졌다'; },1]},
 ];
-function showAsk(){ const d=S.ask; $('askm').textContent=S.askM+'월의 선택'; $('askt').textContent=d.t; $('askd').textContent=d.d||''; $('askd').hidden=!d.d;
+const offer = S => Math.round(Math.max(500, S.months.slice(-3).reduce((a,m)=>a+m.profit,0)/Math.min(3,S.months.length)*10)/100)*100;   // 권리금 제안: 최근 석 달 평균 이익의 10배(가정)
+const TONE={crisis:'위기',chance:'기회',fork:'갈림길'};
+// 가로 한 줄 비율 막대. seg = [이름, 값, 색 토큰]
+function stack(seg, fmt){ seg=seg.filter(x=>x[1]>0); const tot=seg.reduce((a,x)=>a+x[1],0)||1;
+  return `<div class="stack">${seg.map(x=>`<i style="flex:${x[1]};background:var(${x[2]})"></i>`).join('')}</div><ul class="lg">${seg.map(x=>`<li><i style="background:var(${x[2]})"></i>${x[0]} <b>${fmt(x[1],tot)}</b></li>`).join('')}</ul>`; }
+function showAsk(){ const d=S.ask, dd=typeof d.d==='function'?d.d(S):d.d; $('askc').dataset.tone=d.k||'fork'; $('aske').className='emo'; $('aske').textContent=d.e||'❓';
+  $('askm').textContent=S.askM+'월 · '+TONE[d.k||'fork']; $('askt').textContent=d.t; $('askd').textContent=dd||''; $('askd').hidden=!dd;
   $('askb').innerHTML=['a','b'].map(k=>`<button data-o="${k}"><b>${d[k][0]}</b><span>${d[k][1]}</span></button>`).join(''); $('sheet').hidden=false; }
 const SHARE='https://carrotdaddy23-ui.github.io/first-store-sim/';
 let CH=null;   // 친구가 보낸 도전장: {area,item,no,score}
@@ -380,6 +433,8 @@ function drawScene(dt){ const c=$('scene'); if(!c) return; const g=c.getContext(
   g.fillStyle='#8a5a2b'; g.fillRect(mx-9,gy-28,18,28); g.fillStyle='#ffd84a'; g.fillRect(mx+4,gy-15,2,3);
   g.fillStyle=!open?'#39466b':light<.45?'#ffe58a':'#bfe6ff'; g.fillRect(sx0+8,sy0+30,24,16); g.fillRect(sx0+sw-32,sy0+30,24,16);
   if(IT.un){ g.fillStyle='#e24a4a'; g.font='400 10px Jua, sans-serif'; g.fillText('24H',sx0+sw-20,sy0+38); }
+  if(S.ev&&/장마/.test(S.ev.t||'')){ g.strokeStyle='rgba(255,255,255,.55)'; g.lineWidth=1; g.beginPath(); for(let i=0;i<46;i++){ const x=(i*53+now*.25)%w, y=(i*97+now*.6)%gy; g.moveTo(x,y); g.lineTo(x-3,y+8); } g.stroke(); }
+  if(S.ask){ const by=sy0-34-Math.abs(Math.sin(now/180))*5; g.fillStyle='#e24a4a'; g.beginPath(); g.arc(mx,by,11,0,7); g.fill(); g.fillStyle='#fff'; g.font='400 16px Jua, sans-serif'; g.fillText('!',mx,by+1); }
   // 손님과 배달
   scene.forEach(o => { if(o.x===null) o.x=mx; else if(o.x===-1) o.x=w+12+o.off; o.x+=o.d*o.v*run*(o.r?1:1); o.ph+=run*9;
     if(o.r){ g.fillStyle='#4fc47f'; g.fillRect(o.x-o.d*13-5,gy-17,10,9); guy(g,o.x,gy-5,o.c,o.h,0,o.d); g.fillStyle='#e24a4a'; g.fillRect(o.x-11,gy-9,22,5); g.fillStyle='#2b2b2b'; g.fillRect(o.x-10,gy-4,5,4); g.fillRect(o.x+5,gy-4,5,4); }
@@ -451,7 +506,7 @@ function simDay(S, s, r){
   const want=hall+del, cap=IT.cap[0]+IT.cap[1]*Math.max(0,S.staff-(ev.out||0)), k=Math.min(1,cap/want);
   const sh=hall*k, sd=del*k, t=IT.price*S.pp*IT.tk/10000, rev=(sh+sd)*t;
   const cost=rev*(IT.cogs[S.brand]+(ev.cogs||0)) + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)) + fx;
-  return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd};
+  return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd, cg:rev*(IT.cogs[S.brand]+(ev.cogs||0)), dv:sd*t*(A.deliv+S.fee)};
 }
 // 부가세 실효율(가정): 연매출 4,800만 미만 면제, 1억 400만 미만 간이과세 1.5%, 그 위 일반과세 4%
 const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 : .04;
@@ -459,11 +514,11 @@ const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 :
 function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
 function open(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
   scene=[]; pops=[]; closedToday=false;
-  Object.assign(S,{xp:0, lv:1, q:{}, rentUp:0, wageUp:0, ask:null, phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
+  Object.assign(S,{xp:0, lv:1, q:{}, rentUp:0, wageUp:0, ask:null, asked:{}, sold:null, endNow:false, phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
     months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
   fly(s.p[0],s.p[1],W<500?.7:1.1,1300); $('hud').hidden=false; render(); confetti(70); toast('<b>개업</b>첫 달은 평판이 낮다. 손님이 천천히 는다.',2600); requestAnimationFrame(loop); }
 function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
-  c.rev+=r.rev; c.cost+=r.cost; c.orders+=r.orders; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
+  c.rev+=r.rev; c.cost+=r.cost; c.cg=(c.cg||0)+(r.cg||0); c.dv=(c.dv||0)+(r.dv||0); c.orders+=r.orders; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
   const tired=S.staff===0&&!S.off&&!IT.un ? .06 : 0;                                         // 혼자서 쉬는 날 없이 하면 서비스가 무너진다
   S.rep += r.lost>1 ? -.004 : (A.repMax[S.brand]-tired-S.rep)*.008; S.rep=clamp(S.rep,.3,1.25);
   closedToday=!!r.closed;
@@ -475,13 +530,13 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
   if(S.day%30===0){ const n=S.months.length+1, ann=(S.months.reduce((a,m)=>a+m.rev,0)+c.rev)/n*12, vr=vatRate(ann), vat=c.rev*vr;
     c.cost+=vat; c.vat=vat; S.vatDue+=vat; c.profit=c.rev-c.cost;
     const intr=S.loan*A.loanRate/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
-    S.months.push(c);
+    S.months.push(c); c.cash=S.cash;
     if(c.profit>0) quest('q4'); if(n>=3 && S.months.slice(-3).every(m=>m.profit>0)) quest('q5'); if(n===12 && S.cash>=-1000) quest('q6'); S.cur={rev:0,cost:0,orders:0,lost:0,full:0}; S.ev=null;
     if(n===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:7,t:'7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.vatDue=0; }
     if(S.cash<-1000){ S.dead=true; return finish(); }
     if(n===12) return finish();
-    const dl=DL.filter(d=>!d.need||d.need(S));
-    if(S.rnd()<.3 && dl.length){ S.ask=dl[Math.floor(S.rnd()*dl.length)]; S.askM=n+1; showAsk(); }
+    const dl=DL.filter((d,i)=>!S.asked[i]&&(!d.need||d.need(S)));   // 같은 선택은 한 판에 한 번만
+    if(S.rnd()<.38 && dl.length){ S.ask=dl[Math.floor(S.rnd()*dl.length)]; S.asked[DL.indexOf(S.ask)]=1; S.askM=n+1; showAsk(); }
     else if(S.rnd()<.6){ const pool=EV.filter(e=>(!e.needDel||(IT.del>.03&&S.app))&&(!e.needStaff||S.staff>0)&&(!e.un||IT.un)), e=pool[Math.floor(S.rnd()*pool.length)]; S.ev=e;
       if(e.comp){ S.comp++; const i=Math.floor(S.rnd()*D.st.length/3)*3; newRivals.push(['신규 '+IT.n+'(가상)',D.st[i],D.st[i+1]]); }
       if(e.fee) S.fee+=e.fee; if(e.rep) S.rep+=e.rep; if(e.once){ S.cash-=e.once; S.cur.cost+=e.once; } S.log.unshift({m:n+1,t:e.t,d:e.d}); }
@@ -498,7 +553,7 @@ function finish(){ S.phase=5; S.ask=null; $('sheet').hidden=true; walkers=[]; fl
   setTimeout(() => { if(S.phase!==5) return; if(S.dead){ const P=$('panel'); P.classList.add('shake'); setTimeout(()=>P.classList.remove('shake'),600); } else if('SAB'.includes(S.res.grade)) confetti(130); }, 450); const P=S.months.map(m=>m.profit), n=P.length, sum=P.reduce((a,b)=>a+b,0), avg=sum/n, last3=P.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,n);
   const i=S.inv, depr=(i.interior+i.equip+i.sign+i.furn+i.fran)/5*n/12, tax=incomeTax(sum-depr-150);
   // 지금 접으면: 보증금은 돌려받고, 권리금은 절반만, 설비는 20%만 건진다고 본다(가정). 원상복구비와 남은 대출을 뺀다
-  const exit=S.cash+i.dep+i.prem*.5+(i.equip+i.furn)*.2-SPOTS[sel].py*A.restore-S.loan-S.vatDue-tax;
+  const exit=S.cash+i.dep+(S.sold!=null?S.sold:i.prem*.5)+(i.equip+i.furn)*.2-SPOTS[sel].py*A.restore-S.loan-S.vatDue-tax;
   S.res={sum, avg, last3, depr, tax, exit, net:(sum-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
   RUNS.unshift({item:IT.n, spot:AREA.n+' '+SPOTS[sel].n, brand:S.brand, grade:S.res.grade, avg:Math.round(avg)}); RUNS=RUNS.slice(0,8);
   try { localStorage.setItem('sim-runs', JSON.stringify(RUNS)); } catch(e){}
@@ -687,6 +742,7 @@ function render(){
       <p class="hint">${S.store?`3D로 꾸민 매장: 좌석 ${S.store.seats}석, 가구·집기 ${S.store.n}개.${S.store.seats>s.py*2?` 이 자리는 ${s.py}평이라 ${s.py*2}석까지만 계산한다.`:''}`:`아직 꾸미지 않았다. 좌석 ${Math.min(IT.seatDef,s.py*2)}석짜리 기본 매장으로 계산한다.`} 좌석이 적으면 매장 손님이 줄고, 가구·집기가 많으면 초기 투자가 는다.</p>
       <button id="d3open">${S.store?'3D로 다시 꾸민다':'3D로 매장을 꾸민다'}</button></div>`:''}
     <h3>초기 투자</h3>
+    ${stack([['보증금(돌려받는다)',it.dep,'--good'],['권리금',it.prem,'--bad'],['인테리어·설비·간판',it.interior+it.equip+it.sign+it.furn,'--rail'],['가맹·중개·기타',it.total-it.dep-it.prem-it.interior-it.equip-it.sign-it.furn,'--line']],(v,t)=>Math.round(v/t*100)+'%')}
     <dl class="kv"><dt>보증금</dt><dd>${won(it.dep)}</dd><dt>권리금</dt><dd>${won(it.prem)}</dd><dt>중개 수수료 (0.9%)</dt><dd>${won(it.broker)}</dd>
       ${it.interior?`<dt>인테리어${it.k<1?' (기존 시설 일부 활용)':''}</dt><dd>${won(it.interior)}</dd>`:''}${it.equip?`<dt>주방·영업 설비</dt><dd>${won(it.equip)}</dd>`:''}
       ${it.sign?`<dt>간판</dt><dd>${won(it.sign)}</dd>`:''}${it.furn?`<dt>가구·집기</dt><dd>${won(it.furn)}</dd>`:''}
@@ -744,14 +800,25 @@ function render(){
       : mrev<peer*.7?['자리를 잘못 잡은 형',`상권 평균의 ${Math.round(mrev/peer*100)}%밖에 못 팔았다. 같은 조건으로 다른 자리를 해 보자.`]
       : ['버티면 될 줄 알았던 형','매달 조금씩 새는 구조였다. 고정 지출부터 다시 본다.'];
     const chOn=CH&&CH.area===AREA.id&&CH.item===S.item, av=Math.round(r.avg);
+    // 판 돈이 어디로 갔나
+    const tr=T('rev')||1, seg=[['재료비',T('cg'),'--bad'],['월세·관리비',(s.rent*(1+S.rentUp)+s.mg)*n,'--rail'],['인건비',S.staff*(A.wage+S.wageUp)*n,'--water'],['배달 비용',T('dv'),'--park']];
+    seg.push(['세금·공과금·이자·기타',Math.max(0,tr-r.sum-seg.reduce((a,x)=>a+x[1],0)),'--line']); if(r.sum>0) seg.push(['내 몫',r.sum,'--good']);
+    // 통장 잔고 꺾은선
+    const cs=[i.cash,...S.months.map(m=>m.cash)], lo=Math.min(0,...cs), hi=Math.max(1,...cs), px=k=>10+k*280/Math.max(1,cs.length-1), py=v=>80-(v-lo)/(hi-lo)*68;
+    const line=`<svg class="line" viewBox="0 0 300 92" role="img" aria-label="통장 잔고 변화"><line x1="10" x2="290" y1="${py(0)}" y2="${py(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+      <polyline class="ln" pathLength="1" fill="none" stroke="var(--${cs[cs.length-1]>=cs[0]?'good':'bad'})" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${cs.map((v,k)=>px(k).toFixed(1)+','+py(v).toFixed(1)).join(' ')}"/>
+      <circle cx="${px(cs.length-1)}" cy="${py(cs[cs.length-1])}" r="5" fill="var(--ink)"/><text x="12" y="12" font-size="10" fill="var(--sub)">개업 날 ${won(cs[0])}</text><text x="288" y="12" font-size="10" text-anchor="end" fill="var(--sub)">마지막 ${won(cs[cs.length-1])}</text></svg>`;
     S.share=`[창업 시뮬레이터] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
-    P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':'1년 결산'}</h2>
+    P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}<br>Lv.${S.lv} ${LVN[S.lv-1]} · 퀘스트 ${Object.keys(S.q).length}/${QUESTS.length} 완료</span></p></div>
     ${chOn?`<div class="box"><b>${r.avg>CH.score?'도전 성공':'도전 실패'}</b><p class="hint">친구 기록은 월평균 ${won(CH.score)}, 내 기록은 ${won(r.avg)}이다.</p></div>`:''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <p class="verdict">${IT.un?'회사를 다니면서 했다면':'사장이 된 나는'} 한 달에 ${won(Math.abs(diff))}을 ${diff>=0?'더':'덜'} 벌었다.${hrsMe>174?` 그리고 ${Math.round(hrsMe-174)}시간을 더 일했다.`:''}</p>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b><p>${ty[1]}</p></div>
+    <h3>1만 원을 팔면 어디로 갔나</h3>${stack(seg,(v,t)=>Math.round(v/t*10000).toLocaleString()+'원')}
+    ${r.sum<0?`<p class="hint">나간 돈이 매출보다 많았다. 1만 원을 팔 때마다 ${Math.round(-r.sum/tr*10000).toLocaleString()}원씩 손해를 봤다.</p>`:''}
+    <h3>통장 잔고</h3>${line}
     <button id="share">결과와 도전장 링크 복사</button><textarea id="sharet" hidden readonly></textarea>
     <dl class="kv"><dt>누적 매출</dt>${num('rev',T('rev'))}<dt>누적 손익 (부가세 뺀 뒤)</dt>${num('sum',r.sum,r.sum>=0?'pos':'neg')}
       <dt>종합소득세 (내년 5월, 추정)</dt><dd>${won(r.tax)}</dd><dt>아직 안 낸 부가세</dt><dd>${won(S.vatDue)}</dd>
@@ -821,7 +888,15 @@ fresh(); resize();
 (function(){ const m=/^#go-([a-z]+)-([a-z]+)-([0-9a-z]+)-([pm])(\d+)$/i.exec(location.hash||''); if(!m||!ITEMS[m[2]]||!IDX.areas.some(a=>a.id===m[1])) return;
   CH={area:m[1], item:m[2], no:m[3], score:(m[4]==='p'?1:-1)*+m[5]}; setItem(CH.item); S.area=CH.area; loadArea(); })();
 if(document.fonts) document.fonts.ready.then(draw);
-$('sheet').addEventListener('click', e => { const b=e.target.closest('button'), d=S&&S.ask; if(!b||!d) return; const o=d[b.dataset.o], msg=o[2](S);
-  S.rep=clamp(S.rep,.3,1.25); S.log.unshift({m:S.askM,t:d.t,d:msg}); S.ask=null; $('sheet').hidden=true; paintMonth(); paintCtl(); toast('<b>'+o[0]+'</b>'+msg, 2600); });
+$('sheet').addEventListener('click', e => { const b=e.target.closest('button'), d=S&&S.ask; if(!b||!d) return;
+  if(b.dataset.o==='ok'){ S.ask=null; $('sheet').hidden=true; paintMonth(); paintCtl(); if(S.endNow) finish(); return; }
+  const o=d[b.dataset.o], c0=S.cash, r0=S.rep; let msg=o[2](S); const g=msg[0]==='+'?1:msg[0]==='-'?-1:0; if(g) msg=msg.slice(1);
+  S.rep=clamp(S.rep,.3,1.25); S.log.unshift({m:S.askM,t:d.t,d:msg});
+  const dc=Math.round(S.cash-c0), dr=Math.round((S.rep-r0)*100);
+  const show=()=>{ const E=$('aske'); E.className=''; void E.offsetWidth; E.className='emo'; E.textContent=g>0?'🎉':g<0?'😱':'😮‍💨'; $('askc').dataset.tone=g>0?'chance':g<0?'crisis':'fork';
+    $('askm').textContent='결과'; $('askt').textContent=o[0]; $('askd').hidden=false; $('askd').textContent=msg;
+    $('askb').innerHTML=`<div class="chips">${dc?`<i class="${dc>0?'g':'r'}">통장 ${dc>0?'+':''}${won(dc)}</i>`:''}${dr?`<i class="${dr>0?'g':'r'}">평판 ${dr>0?'+':''}${dr}점</i>`:''}</div><button class="go" data-o="ok">${S.endNow?'결산을 본다':'계속 영업한다'}</button>`;
+    if(g>0) confetti(40); };
+  if(o[3]&&!RM){ $('aske').className='emo spin'; $('aske').textContent='🎲'; $('askm').textContent=''; $('askt').textContent='결과를 기다리는 중'; $('askd').hidden=true; $('askb').innerHTML=''; setTimeout(show,1100); } else show(); });
 $('d3done').addEventListener('click', ()=>{ $('d3').hidden=true; $('d3f').src='about:blank'; S.store=store3d(); render(); });
 </script>
