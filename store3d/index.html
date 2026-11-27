@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f7f1">
+  <meta name="description" content="간판부터 에스프레소 바까지, 내 카페를 꾸미고 첫 불을 켜 보세요.">
+  <link rel="icon" href="data:,">
+  <title>유플릿, 내 가게의 첫 장면</title>
+  <link rel="preload" href="./fonts/noto-sans-cjk-kr.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="identity">
+      <span class="brand" data-brand></span><span class="brand-rule"></span><span class="campaign" data-campaign></span>
+    </div>
+    <div class="header-right">
+      <span class="save-status" id="save-status"><i data-icon="cloud"></i><span>이 브라우저에 자동 저장</span></span>
+      <button class="button primary open-button" id="open" type="button"><i data-icon="store"></i>내 가게 오픈하기</button>
+    </div>
+  </header>
+  <main class="workspace" id="workspace" data-mode="intro">
+    <aside class="panel" aria-label="가게 꾸미기">
+      <div class="panel-top">
+        <div class="panel-title"><h2>가게 꾸미기</h2><button class="icon-button panel-toggle" id="collapse" aria-label="선택 패널 접기" aria-expanded="true"><i data-icon="chevron"></i></button></div>
+        <nav class="tabs" id="tabs" aria-label="꾸미기 항목"></nav>
+      </div>
+      <div class="catalog-region" id="catalog-region" tabindex="0" aria-label="선택 가능한 옵션"></div>
+      <div class="panel-bottom">
+        <label for="store-name">가게 이름</label>
+        <div class="name-field"><i data-icon="edit"></i><input id="store-name" maxlength="44" type="text" placeholder="가게 이름을 입력해 주세요" autocomplete="off"><span id="name-count">0/22</span></div>
+      </div>
+    </aside>
+    <section class="stage" id="stage" aria-label="3D 매장 편집기">
+      <div id="viewport" class="viewport"></div>
+      <div class="stage-top">
+        <span class="scene-label"><i data-icon="cube"></i><span id="scene-title">빈 매장</span></span>
+        <div class="theme-switch" aria-label="시간대">
+          <button class="theme active" data-theme="day" type="button" aria-label="낮" aria-pressed="true"><i data-icon="sun"></i><span>낮</span></button>
+          <button class="theme" data-theme="night" type="button" aria-label="밤" aria-pressed="false"><i data-icon="moon"></i><span>밤</span></button>
+        </div>
+      </div>
+      <div class="welcome" id="welcome">
+        <div class="welcome-label"><span></span><span data-campaign></span></div>
+        <h1>언젠가 열고 싶은<br>카페가 있나요?</h1>
+        <p>간판부터 에스프레소 바까지.<br>머릿속에 그려 온 카페를 여기서 먼저 열어보세요.</p>
+        <button class="button primary start-button" id="start" type="button"><i data-icon="store"></i>내 카페 만들기</button>
+      </div>
+      <div class="selection-float" id="selection-float" hidden></div>
+      <div class="walk-pad" id="walk-pad" aria-label="매장 안에서 이동" hidden>
+        <button type="button" data-walk="w" aria-label="앞으로"><i data-icon="chevron"></i></button>
+        <button type="button" data-walk="a" aria-label="왼쪽으로"><i data-icon="chevron"></i></button>
+        <button type="button" data-walk="s" aria-label="뒤로"><i data-icon="chevron"></i></button>
+        <button type="button" data-walk="d" aria-label="오른쪽으로"><i data-icon="chevron"></i></button>
+      </div>
+      <div class="stage-bottom">
+        <div class="tools">
+          <div class="tool-group" aria-label="편집 기록">
+            <button class="icon-button" type="button" id="undo" title="실행 취소" aria-label="실행 취소" disabled><i data-icon="undo"></i></button>
+            <button class="icon-button" type="button" id="redo" title="다시 실행" aria-label="다시 실행" disabled><i data-icon="redo"></i></button>
+          </div>
+          <div class="tool-group camera-tools" aria-label="카메라 조작">
+            <button class="icon-button" type="button" id="camera-mode" title="카메라 회전 모드" aria-label="카메라 회전 모드" aria-pressed="false"><i data-icon="orbit"></i></button>
+            <button class="icon-button" type="button" id="zoom-out" title="축소" aria-label="축소"><i data-icon="minus"></i></button>
+            <button class="icon-button" type="button" id="zoom-in" title="확대" aria-label="확대"><i data-icon="plus"></i></button>
+            <button class="icon-button" type="button" id="view-reset" title="기본 시점" aria-label="기본 시점"><i data-icon="focus"></i></button>
+            <button class="icon-button interior-tool" type="button" id="interior-view" title="전체 배치 보기">전체 배치</button>
+            <button class="icon-button interior-tool" id="front-view" type="button" aria-pressed="false">외관</button>
+          </div>
+        </div>
+        <span class="interaction-hint"><i data-icon="hand"></i><span id="drag-hint">드래그해서 회전 · 스크롤해서 확대</span></span>
+      </div>
+      <div class="opening" id="opening" hidden><i data-icon="sparkle"></i><span id="opening-name"></span><small>영업 시작</small></div>
+      <div class="result" id="result" hidden>
+        <div class="result-heading">
+          <div class="result-kicker"><i data-icon="sparkle"></i> 영업 시작</div>
+          <h1 id="result-name"></h1>
+          <p>당신의 가게가 첫 불을 켰습니다.</p>
+        </div>
+        <div class="result-card">
+          <p data-brand-message></p>
+          <div class="result-actions">
+            <button class="button primary" id="download" type="button"><i data-icon="download"></i>내 가게 이미지 저장</button>
+            <button class="button secondary" id="share" type="button"><i data-icon="share"></i>내 가게 공유</button>
+          </div>
+          <div class="result-links">
+            <button id="result-view" type="button">실내 보기</button>
+            <button id="reedit" type="button">다시 꾸미기</button>
+            <button id="new-store" type="button">다른 가게 만들기</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-status" id="stage-status" role="status"><span class="spinner"></span>3D 매장을 여는 중이에요</div>
+      <div class="stage-error" id="stage-error" hidden><i data-icon="cube"></i><h2>3D 매장을 불러오지 못했어요</h2><p>브라우저에서 WebGL 2가 지원되고 하드웨어 가속이 켜져 있는지 확인해 주세요.</p><button class="button secondary" id="retry" type="button">다시 시도</button></div>
+    </section>
+  </main>
+  <footer class="footer">
+    <button class="text-button" type="button" id="reset"><i data-icon="reset"></i>매장 초기화</button>
+    <span class="footer-info"><span><span id="dimensions">16.4 × 13.2 m</span><span id="area-size"> · 216.5 m²</span></span><span class="footer-divider"></span><span id="object-count">오브젝트 0개</span></span>
+    <button class="text-button" type="button" id="sound" aria-pressed="false"><i data-icon="mute"></i><span>사운드 끔</span></button>
+  </footer>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog class="dialog" id="dialog"><div id="dialog-body"></div></dialog>
+  <script type="module" src="./app.mjs"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a607ee37880d497e',t:'MTc5NTY4NjAxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a607ee37880d497e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

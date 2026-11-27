@@ -1,0 +1,697 @@
+<meta charset="utf-8">
+<title>수도권 창업 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+/* 배치: 왼쪽에 실제 지도(게임판), 오른쪽에 단계별 조작판. 좁으면 위아래로 쌓는다. */
+:root{
+  --bg:#eef2e6; --panel:#ffffff; --ink:#17243a; --sub:#5d6b7e; --line:#d5dccb;
+  --accent:#f2a900; --accent-ink:#3a2a00; --good:#1f8a4c; --bad:#d23b3b;
+  --ground:#dfe9d2; --road:#ffffff; --road-edge:#c3ccb6; --bld:#c9d3df; --bld-shade:#9aa8b9;
+  --rail:#7b8794; --water:#a9d3ea; --park:#bfdda6; --food:#8fa0b5; --rival:#d23b3b;
+  --display:"Jua","IBM Plex Sans KR",system-ui,sans-serif; --body:"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121a24; --panel:#1b2532; --ink:#e9eef5; --sub:#9aa8ba; --line:#2d3a4b;
+  --accent:#ffbe2e; --accent-ink:#2b1f00; --good:#4fc47f; --bad:#ff6b6b;
+  --ground:#1a2a26; --road:#3a4757; --road-edge:#263241; --bld:#2c3a4d; --bld-shade:#18212d;
+  --rail:#8a97a6; --water:#1f4a63; --park:#23402c; --food:#6f8198; --rival:#ff6b6b; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#121a24; --panel:#1b2532; --ink:#e9eef5; --sub:#9aa8ba; --line:#2d3a4b;
+  --accent:#ffbe2e; --accent-ink:#2b1f00; --good:#4fc47f; --bad:#ff6b6b;
+  --ground:#1a2a26; --road:#3a4757; --road-edge:#263241; --bld:#2c3a4d; --bld-shade:#18212d;
+  --rail:#8a97a6; --water:#1f4a63; --park:#23402c; --food:#6f8198; --rival:#ff6b6b; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;
+  padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
+h1{font-family:var(--display);font-weight:400;font-size:28px;line-height:1.15;margin:0;text-wrap:balance}
+header p{margin:2px 0 0;color:var(--sub);font-size:14px}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0;font-size:13px;flex-wrap:wrap}
+.steps li{padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.steps li.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
+.mapwrap{position:sticky;top:10px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--ground);height:620px;touch-action:none}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 20px)}
+.hud span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:13px;font-variant-numeric:tabular-nums}
+.hud b{font-family:var(--display);font-weight:400;font-size:15px}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:36px;height:36px;padding:0;font-size:18px}
+.legend{position:absolute;left:10px;bottom:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--sub);display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 70px)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+h3{font-size:14px;font-weight:600;margin:4px 0 0}
+.hint{color:var(--sub);font-size:13.5px;margin:0}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--sub)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--display);font-size:17px;padding:11px 14px}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+button.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+a{color:inherit}
+.items{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.items button.un{border-style:dashed}
+.items button{padding:8px 2px;font-size:13px;word-break:keep-all;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}
+.items b{font-family:var(--display);font-weight:400;font-size:20px}
+.spots{display:flex;flex-direction:column;gap:6px}
+.spot{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:center;text-align:left;padding:9px 10px}
+.spot .no{grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display)}
+.spot .no.gg{background:var(--ink);color:var(--bg)}
+.spot.sel .no.gg{background:var(--bg);color:var(--ink)}
+.spot .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.spot .rt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.spot small{grid-column:2/4;color:var(--sub);font-size:12.5px}
+.spot.sel small{color:inherit;opacity:.8}
+dl.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:14px}
+dl.kv dt{color:var(--sub);min-width:0} dl.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dl.kv .tot{border-top:1px solid var(--line);padding-top:5px;font-weight:600;color:var(--ink)}
+.tag{display:inline-block;font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--sub);margin-left:4px;vertical-align:1px;white-space:nowrap}
+.tag.real{border-color:var(--good);color:var(--good)}
+ul.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+ul.chk li{padding-left:22px;position:relative}
+ul.chk li::before{position:absolute;left:0;top:0;font-weight:600}
+ul.chk li.w::before{content:"!";color:var(--bad);left:5px} ul.chk li.o::before{content:"✓";color:var(--good)} ul.chk li.i::before{content:"·";color:var(--sub);left:6px}
+.d3{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.d3 .bar{display:flex;gap:8px;align-items:center;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.d3 .bar b{font-family:var(--display);font-size:16px;flex:1;min-width:0}
+.d3 .bar a{font-size:13px;color:var(--sub)}
+.d3 iframe{flex:1;border:0;width:100%;min-height:0}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub)}
+.field label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.seg{display:flex;gap:6px} .seg button{flex:1;padding:7px 4px;font-size:13.5px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.big small{color:var(--sub);font-size:12px;display:block}
+.big b{font-family:var(--display);font-weight:400;font-size:19px;font-variant-numeric:tabular-nums}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:92px;position:relative}
+.bars::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line)}
+.bars div{position:relative}
+.bars i{position:absolute;left:0;right:0;border-radius:2px}
+.bars i.p{bottom:50%;background:var(--good)} .bars i.n{top:50%;background:var(--bad)}
+.bars em{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:10.5px;color:var(--sub)}
+.log{list-style:none;margin:0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:4px;max-height:130px;overflow:auto}
+.log li{border-left:3px solid var(--accent);padding-left:8px} .log small{color:var(--sub)}
+.grade{display:flex;align-items:center;gap:14px}
+.grade .g{width:72px;height:72px;border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--display);font-size:44px;flex:none}
+.grade p{margin:0}
+ul.why{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left} th{color:var(--sub);font-weight:500}
+.tw{overflow-x:auto}
+a.cta{display:block;text-align:center;text-decoration:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px;font-family:var(--display);font-size:17px}
+details{font-size:13px;color:var(--sub)} details summary{cursor:pointer;color:var(--ink)}
+details ul{margin:6px 0 0;padding-left:18px} details ul.chk{padding-left:0}
+footer{font-size:12.5px;color:var(--sub)}
+/* 움직임: 눌리면 살짝 들어가고, 화면이 바뀌면 아래에서 차례로 올라오고, 숫자는 굴러 올라간다 */
+button{transition:transform .22s cubic-bezier(.3,1.7,.5,1),background-color .2s,border-color .2s,color .2s}
+button:active{transform:scale(.96)}
+.steps li{transition:background-color .3s,color .3s,border-color .3s}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel.enter>*{animation:up .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+.panel.enter .spots>*,.panel.enter .items>*{animation:up .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms + 80ms)}
+@keyframes stamp{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:none}}
+.panel.enter .grade .g{animation:stamp .6s cubic-bezier(.3,1.3,.5,1) .35s both}
+@keyframes grow{from{transform:scaleY(0)}}
+.bars i.p{transform-origin:bottom} .bars i.n{transform-origin:top}
+.bars i.new{animation:grow .5s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.shake{animation:shake .5s}
+.toast{position:absolute;left:50%;top:50px;transform:translate(-50%,-22px) scale(.94);opacity:0;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .25s;
+  background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 14px;font-size:13px;max-width:calc(100% - 24px);width:max-content;text-align:center;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.toast.on{transform:translate(-50%,0);opacity:1}
+.toast b{font-family:var(--display);font-weight:400;font-size:16px;display:block;font-variant-numeric:tabular-nums}
+canvas.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;cursor:auto}
+@keyframes shim{to{background-position:-200% 0}}
+.skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:shim 1.1s linear infinite}
+[data-num]{font-variant-numeric:tabular-nums}
+/* 게임 요소: 가게 앞 풍경, 레벨, 퀘스트 */
+canvas.scene{height:140px;border-radius:12px;border:2px solid var(--ink);cursor:default;image-rendering:pixelated}
+button.go{box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 62%,#000);margin-bottom:4px}
+button.go:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 62%,#000)}
+.lv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.lv b{font-family:var(--display);font-weight:400;font-size:17px;background:var(--ink);color:var(--bg);border-radius:8px;padding:1px 9px;grid-row:span 2}
+.lv span{font-size:13px;color:var(--sub)}
+.xp{height:10px;border-radius:6px;border:2px solid var(--ink);overflow:hidden;background:var(--bg)}
+.xp i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s cubic-bezier(.2,.8,.2,1)}
+ul.quest{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.5px;color:var(--sub)}
+ul.quest li{padding-left:20px;position:relative}
+ul.quest li::before{content:"";position:absolute;left:0;top:3px;width:11px;height:11px;border:2px solid var(--line);border-radius:3px}
+ul.quest li.done{color:var(--ink)}
+ul.quest li.done::before{background:var(--accent);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
+[hidden]{display:none!important}
+@media (max-width:900px){ .stage{grid-template-columns:1fr} .mapwrap{height:360px;position:relative;top:0} h1{font-size:23px} }
+</style>
+
+<div class="app">
+  <header>
+    <div>
+      <h1 id="h1">첫 가게를 먼저 열어 본다</h1>
+      <p>실제 지도, 실제 매물, 실제 상권 매출 위에서 1년을 먼저 장사해 보는 시제품</p>
+    </div>
+    <ol class="steps" id="steps"><li>업종·동네</li><li>자리</li><li>세팅</li><li>영업</li><li>결산</li></ol>
+  </header>
+  <div class="stage">
+    <div class="mapwrap" id="mapwrap">
+      <canvas id="map" aria-label="지도"></canvas>
+      <div class="hud" id="hud" hidden></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="legend" id="legend"></div>
+      <div class="zoom" id="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zhome" aria-label="역으로">역</button></div>
+    </div>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+  <footer>
+    점포 위치: 소상공인시장진흥공단 상가(상권)정보, 역 반경 700m 음식점 전수와 편의점·슈퍼마켓·세탁소·셀프빨래방 · 지도: © OpenStreetMap contributors ·
+    임대 매물: 네모(nemoapp.kr) 2026년 11월 26일 조회, 역 650m 안 1층 6~26평 · 역 승하차: 서울 열린데이터광장 교통카드 통계 2026년 11월 16~22일 ·
+    업종별 매출·점포 수·폐업률·유동인구: 서울시 상권분석서비스 2025년 3분기~2026년 2분기 · 3D 매장 꾸미기: 유플릿 '내 가게의 첫 장면'(용현대리 제작).
+    원가·인건비·세금 계산은 가정값이고 실제 세무·법률 판단을 대신하지 않는다. 매물은 조회 뒤 계약되거나 조건이 바뀔 수 있다.
+  </footer>
+</div>
+
+<div class="d3" id="d3" hidden><div class="bar"><b>매장 꾸미기</b><a href="store3d/index.html" target="_blank" rel="noopener">화면이 비면 새 탭에서 열기</a><button class="go" id="d3done" style="width:auto">이 매장으로 장사한다</button></div><iframe id="d3f" title="3D 매장 꾸미기"></iframe></div>
+<canvas class="fx" id="fx" hidden></canvas>
+<script>
+const IDX = {"areas":[{"id":"doksan","n":"독산역","sido":"서울","gu":"금천구","lat":37.46607,"lon":126.88948,"ym":"202609","ride":[37122,38089,38051,37134,36835,19072,14090],"lines":["경부선"],"cnt":[7,51,15,95,20,10,11,49,51,1,4],"food":346,"rent":8.7,"list":28,"ab":{"chicken":{"b":765,"cl":31.0},"cafe":{"b":865,"cl":20.4},"bunsik":{"b":1371,"cl":7.4},"korean":{"b":1946,"cl":15.9},"pub":{"b":1176,"cl":14.7},"bakery":{"b":1030,"cl":0.0},"pizza":{"b":1013,"cl":7.0},"cvs":{"b":4052,"cl":8.9},"ucafe":{"b":389,"cl":20.4},"ice":{"b":616,"cl":7.4},"wash":{"b":478,"cl":0.0}}},{"id":"sillim","n":"신림역","sido":"서울","gu":"관악구","lat":37.48423,"lon":126.92968,"ym":"202609","ride":[115875,117092,120783,119293,122233,97437,75082],"lines":["2호선"],"cnt":[47,144,65,310,183,49,31,75,144,7,29],"food":1374,"rent":12.7,"list":139,"ab":{"chicken":{"b":547,"cl":26.5},"cafe":{"b":864,"cl":26.5},"bunsik":{"b":1195,"cl":18.3},"korean":{"b":2133,"cl":19.9},"pub":{"b":1849,"cl":20.9},"bakery":{"b":1059,"cl":9.9},"pizza":{"b":1542,"cl":12.2},"cvs":{"b":8180,"cl":15.8},"ucafe":{"b":389,"cl":26.5},"ice":{"b":1642,"cl":2.8},"wash":{"b":508,"cl":13.9}}},{"id":"konkuk","n":"건대입구역","sido":"서울","gu":"광진구","lat":37.54044,"lon":127.07086,"ym":"202609","ride":[109079,109220,113920,113325,118729,129141,80161],"lines":["2호선","7호선"],"cnt":[35,200,62,248,149,42,35,75,200,1,6],"food":1289,"rent":15.0,"list":100,"ab":{"chicken":{"b":1041,"cl":9.0},"cafe":{"b":1333,"cl":16.8},"bunsik":{"b":965,"cl":16.2},"korean":{"b":1980,"cl":19.5},"pub":{"b":1458,"cl":15.8},"bakery":{"b":1405,"cl":6.0},"pizza":{"b":934,"cl":6.4},"cvs":{"b":5109,"cl":5.4},"ucafe":{"b":600,"cl":16.8},"ice":{"b":616,"cl":7.7},"wash":{"b":957,"cl":5.2}}},{"id":"nowon","n":"노원역","sido":"서울","gu":"노원구","lat":37.65459,"lon":127.06049,"ym":"202609","ride":[91882,93235,97238,94439,98938,77765,56099],"lines":["4호선","7호선"],"cnt":[32,107,35,183,79,37,20,44,107,5,5],"food":853,"rent":16.8,"list":10,"ab":{"chicken":{"b":721,"cl":18.8},"cafe":{"b":1773,"cl":12.2},"bunsik":{"b":612,"cl":9.6},"korean":{"b":3100,"cl":15.0},"pub":{"b":2405,"cl":12.0},"bakery":{"b":1268,"cl":23.3},"pizza":{"b":1268,"cl":8.0},"cvs":{"b":5589,"cl":6.9},"ucafe":{"b":734,"cl":12.2},"ice":{"b":648,"cl":12.2},"wash":{"b":675,"cl":0.0}}},{"id":"mangwon","n":"망원역","sido":"서울","gu":"마포구","lat":37.55603,"lon":126.91013,"ym":"202609","ride":[33410,34448,34964,35899,38355,35663,26614],"lines":["6호선"],"cnt":[54,275,58,277,105,104,39,66,275,2,12],"food":1440,"rent":15.8,"list":124,"ab":{"chicken":{"b":518,"cl":22.2},"cafe":{"b":646,"cl":16.6},"bunsik":{"b":986,"cl":19.5},"korean":{"b":2308,"cl":14.7},"pub":{"b":1223,"cl":20.0},"bakery":{"b":506,"cl":9.1},"pizza":{"b":979,"cl":24.0},"cvs":{"b":3605,"cl":8.6},"ucafe":{"b":291,"cl":16.6},"ice":{"b":1093,"cl":12.7},"wash":{"b":394,"cl":2.7}}},{"id":"seongsu","n":"성수역","sido":"서울","gu":"성동구","lat":37.54457,"lon":127.0561,"ym":"202609","ride":[128090,121900,123449,132363,141851,121480,100758],"lines":["2호선"],"cnt":[14,190,30,246,60,52,36,67,190,0,2],"food":1034,"rent":16.5,"list":50,"ab":{"chicken":{"b":1221,"cl":11.3},"cafe":{"b":1073,"cl":13.1},"bunsik":{"b":1002,"cl":9.1},"korean":{"b":2989,"cl":10.4},"pub":{"b":1972,"cl":23.6},"bakery":{"b":670,"cl":10.8},"pizza":{"b":1137,"cl":6.1},"cvs":{"b":5777,"cl":11.4},"ucafe":{"b":483,"cl":13.1},"ice":{"b":1025,"cl":9.4},"wash":{"b":359,"cl":17.0}}},{"id":"suyu","n":"수유역","sido":"서울","gu":"강북구","lat":37.63799,"lon":127.02572,"ym":"202609","ride":[74748,75580,77356,75119,77368,59267,45692],"lines":["4호선"],"cnt":[44,147,52,330,208,25,33,83,147,1,18],"food":1381,"rent":10.3,"list":127,"ab":{"chicken":{"b":806,"cl":43.7},"cafe":{"b":582,"cl":15.6},"bunsik":{"b":768,"cl":20.5},"korean":{"b":1834,"cl":21.6},"pub":{"b":2406,"cl":20.9},"bakery":{"b":1503,"cl":14.2},"pizza":{"b":1939,"cl":0.0},"cvs":{"b":4957,"cl":8.4},"ucafe":{"b":275,"cl":15.6},"ice":{"b":1633,"cl":9.0},"wash":{"b":359,"cl":7.5}}},{"id":"suwon","n":"수원역","sido":"경기","gu":"수원시","lat":37.26581,"lon":126.99991,"ym":"202609","ride":[98452,97894,101154,103991,109694,117672,93286],"lines":["경부선","분당선"],"cnt":[14,102,34,148,111,23,15,50,102,4,3],"food":818,"rent":16.7,"list":17,"ab":{}},{"id":"bucheon","n":"부천역","sido":"경기","gu":"부천시","lat":37.48411,"lon":126.78273,"ym":"202609","ride":[67600,66972,69688,67515,69670,61782,46371],"lines":["경인선"],"cnt":[41,163,60,294,216,37,20,66,163,2,9],"food":1455,"rent":7.2,"list":39,"ab":{}},{"id":"beomgye","n":"범계역","sido":"경기","gu":"안양시","lat":37.38991,"lon":126.95091,"ym":"202609","ride":[61627,63367,64853,64013,65688,50083,34411],"lines":["과천선"],"cnt":[17,122,25,156,52,36,22,53,122,3,2],"food":748,"rent":20.0,"list":10,"ab":{}},{"id":"yatap","n":"야탑역","sido":"경기","gu":"성남시","lat":37.4113,"lon":127.12871,"ym":"202609","ride":[56460,57027,60031,57932,59720,39922,29428],"lines":["분당선"],"cnt":[24,83,34,140,85,34,25,40,83,0,4],"food":708,"rent":13.0,"list":9,"ab":{}},{"id":"uijeongbu","n":"의정부역","sido":"경기","gu":"의정부시","lat":37.7377,"lon":127.04605,"ym":"202609","ride":[40626,40361,42057,40679,43080,39700,30502],"lines":["경원선"],"cnt":[47,167,98,411,226,45,39,89,167,6,10],"food":1714,"rent":11.0,"list":33,"ab":{}}],"est":{"chicken":{"b":803,"cl":23.2},"cafe":{"b":1019,"cl":17.3},"bunsik":{"b":986,"cl":14.4},"korean":{"b":2327,"cl":16.7},"pub":{"b":1784,"cl":18.3},"bakery":{"b":1063,"cl":10.5},"pizza":{"b":1259,"cl":9.1},"cvs":{"b":5324,"cl":9.3},"ucafe":{"b":459,"cl":17.3},"ice":{"b":1026,"cl":8.7},"wash":{"b":598,"cl":6.6}},"city":{"chicken":{"b":541,"p25":219,"p75":1139,"season":[0.895,1.072,1.036,0.996],"dow":[0.118,0.14,0.145,0.153,0.177,0.158,0.109],"tm":[0.075,0.005,0.04,0.057,0.409,0.415],"frShare":0.616,"cl":16.3,"op":14.7,"n":4188},"cafe":{"b":456,"p25":207,"p75":957,"season":[0.93,1.055,1.045,0.97],"dow":[0.135,0.15,0.15,0.152,0.16,0.14,0.113],"tm":[0.007,0.151,0.362,0.242,0.197,0.042],"frShare":0.25,"cl":15.6,"op":13.7,"n":22229},"bunsik":{"b":622,"p25":267,"p75":1183,"season":[0.948,1.039,0.991,1.022],"dow":[0.136,0.149,0.149,0.152,0.161,0.147,0.105],"tm":[0.02,0.095,0.344,0.17,0.301,0.071],"frShare":0.221,"cl":16.0,"op":13.8,"n":9367},"korean":{"b":1648,"p25":972,"p75":2689,"season":[0.947,1.034,0.995,1.025],"dow":[0.129,0.144,0.146,0.151,0.166,0.154,0.109],"tm":[0.037,0.02,0.288,0.096,0.403,0.157],"frShare":0.112,"cl":14.9,"op":14.6,"n":50304},"pub":{"b":878,"p25":478,"p75":1692,"season":[0.93,1.047,1.002,1.02],"dow":[0.107,0.129,0.132,0.141,0.172,0.191,0.127],"tm":[0.246,0.013,0.064,0.037,0.229,0.411],"frShare":0.109,"cl":17.3,"op":9.7,"n":13615},"bakery":{"b":1226,"p25":556,"p75":2433,"season":[0.982,0.997,0.987,1.034],"dow":[0.131,0.142,0.149,0.145,0.161,0.152,0.12],"tm":[0.002,0.16,0.264,0.247,0.278,0.049],"frShare":0.229,"cl":12.0,"op":14.2,"n":5607},"pizza":{"b":659,"p25":247,"p75":1570,"season":[0.931,1.025,1.049,0.994],"dow":[0.126,0.134,0.139,0.142,0.155,0.161,0.141],"tm":[0.028,0.064,0.304,0.184,0.34,0.081],"frShare":0.531,"cl":15.8,"op":14.2,"n":5001},"cvs":{"b":3750,"p25":2115,"p75":5699,"season":[0.936,1.024,1.045,0.995],"dow":[0.141,0.147,0.145,0.147,0.157,0.142,0.122],"tm":[0.083,0.156,0.157,0.161,0.284,0.159],"frShare":0.731,"cl":10.2,"op":6.4,"n":6474},"ucafe":{"b":205,"p25":93,"p75":431,"season":[0.93,1.055,1.045,0.97],"dow":[0.135,0.15,0.15,0.152,0.16,0.14,0.113],"tm":[0.007,0.151,0.362,0.242,0.197,0.042],"frShare":0.25,"cl":15.6,"op":13.7,"n":22229},"ice":{"b":1056,"p25":404,"p75":2220,"season":[0.978,0.974,1.047,1.001],"dow":[0.143,0.143,0.139,0.142,0.155,0.153,0.125],"tm":[0.032,0.141,0.188,0.227,0.311,0.101],"frShare":0.269,"cl":8.6,"op":16.3,"n":9611},"wash":{"b":379,"p25":149,"p75":674,"season":[0.961,1.173,0.794,1.072],"dow":[0.13,0.12,0.12,0.12,0.14,0.18,0.19],"tm":[0.016,0.155,0.218,0.278,0.29,0.043],"frShare":0.144,"cl":6.5,"op":8.5,"n":3883}}};
+/* 업종별 가정값. 매출 기준선(점포당 월 매장 매출)만 실데이터고 나머지는 전부 가정이다.
+   tk: 객단가 = 대표 메뉴 가격 x tk, turn: 좌석 하나가 하루에 받는 주문 수(0 이면 좌석 한도 없음), del: 전체 매출 중 배달 비중, cap: 하루 처리 건수 [사장 혼자, 직원 1명당], seat: 좌석이 매장 매출에 미치는 정도 */
+const ITEMS = {
+  chicken:{n:'치킨집', ic:'닭', menu:'후라이드 한 마리', price:20000, tk:1.18, del:.62, el:1.5, cogs:{ind:.42,fr:.50}, intr:{ind:170,fr:220}, equip:1300, fran:1800, roy:30, stock:300, cap:[45,35], hrs:11, util:110, seat:.5, seatDef:16, turn:3, lic:'일반음식점', kit:1,
+    d:'매출의 60%쯤이 배달이다. 자리보다 배달 수수료와 재료비가 손익을 가른다.'},
+  cafe:{n:'카페', ic:'잔', menu:'아메리카노', price:3500, tk:1.85, del:.12, el:1.2, cogs:{ind:.33,fr:.38}, intr:{ind:220,fr:260}, equip:1800, fran:1500, roy:25, stock:200, cap:[130,110], hrs:12, util:90, seat:1, seatDef:18, turn:8, lic:'휴게음식점', kit:0,
+    d:'재료비는 낮지만 객단가도 낮다. 임대료를 감당할 만큼 잔 수가 나오는 자리인지가 전부다.'},
+  bunsik:{n:'분식집', ic:'분', menu:'김밥 한 줄', price:4000, tk:2.25, del:.35, el:1.4, cogs:{ind:.38,fr:.43}, intr:{ind:160,fr:200}, equip:900, fran:1200, roy:20, stock:200, cap:[75,60], hrs:12, util:80, seat:.7, seatDef:14, turn:6, lic:'일반음식점', kit:1,
+    d:'초기 비용이 가장 적다. 손이 많이 가서 혼자서는 점심 한 시간을 못 받아낸다.'},
+  korean:{n:'백반·국밥집', ic:'밥', menu:'백반 한 상', price:9000, tk:1.15, del:.15, el:1.5, cogs:{ind:.38,fr:.42}, intr:{ind:180,fr:230}, equip:1500, fran:1500, roy:30, stock:300, cap:[70,55], hrs:12, util:130, seat:1, seatDef:24, turn:4.5, lic:'일반음식점', kit:1,
+    d:'점심 직장인과 저녁 동네 손님이 받쳐 주면 가장 안정적이다. 좌석 수가 곧 매출 한도다.'},
+  pub:{n:'호프·주점', ic:'맥', menu:'생맥주 500cc', price:4500, tk:8.4, del:.04, el:1.3, cogs:{ind:.35,fr:.40}, intr:{ind:200,fr:250}, equip:1000, fran:1500, roy:30, stock:300, cap:[18,16], hrs:10, util:100, seat:1, seatDef:28, turn:0.7, lic:'일반음식점', kit:1,
+    d:'금·토 이틀이 한 주 매출의 3분의 1을 넘는다. 밤 장사라 사장 체력이 먼저 닳는다.'},
+  bakery:{n:'빵집', ic:'빵', menu:'소금빵', price:3000, tk:3.2, del:.05, el:1.3, cogs:{ind:.36,fr:.55}, intr:{ind:230,fr:280}, equip:3500, fran:2500, roy:0, stock:300, cap:[70,60], hrs:13, util:130, seat:.3, seatDef:8, turn:0, lic:'제과점', kit:1,
+    d:'오븐·발효기 같은 설비가 비싸다. 새벽 생산이라 하루가 가장 길다.'},
+  pizza:{n:'피자·버거', ic:'피', menu:'세트 메뉴', price:11000, tk:1.6, del:.55, el:1.5, cogs:{ind:.38,fr:.45}, intr:{ind:170,fr:230}, equip:1500, fran:1500, roy:40, stock:300, cap:[45,35], hrs:11, util:110, seat:.4, seatDef:12, turn:4, lic:'휴게음식점', kit:1,
+    d:'가맹점 비중이 절반을 넘는 업종이다. 배달 비중이 높아 수수료 구조부터 봐야 한다.'},
+  cvs:{n:'편의점', ic:'편', menu:'평균 구매액', price:7200, tk:1, del:0, el:0, cogs:{fr:.79}, intr:{fr:0}, equip:0, fran:2200, roy:0, stock:0, cap:[140,110], hrs:12, util:60, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0, frOnly:1, vat:.012,
+    d:'가맹 전용. 매출이익의 약 70%만 점주 몫이고 인테리어·집기는 본사가 댄다. 24시간을 누가 지키느냐가 문제다.'},
+  ucafe:{n:'무인 카페', ic:'무', menu:'아메리카노', price:2000, tk:1.5, del:0, el:1.6, cogs:{ind:.34,fr:.40}, intr:{ind:140,fr:170}, equip:3200, fran:900, roy:25, stock:100, cap:[9999,0], hrs:1.5, util:60, seat:0, seatDef:0, turn:0, lic:'휴게음식점', kit:0,
+    un:1, compK:.08, shrink:.01, rv:'카페(유인 포함)', px:'카페 매장 매출의 45%',
+    d:'사람 대신 커피 머신 값이 든다. 인건비는 없지만 가격을 올릴 수 없어서, 잔 수가 안 나오면 월세도 못 낸다.'},
+  ice:{n:'무인 아이스크림', ic:'빙', menu:'평균 구매액', price:6500, tk:1, del:0, el:1.8, cogs:{ind:.68,fr:.70}, intr:{ind:70,fr:90}, equip:700, fran:500, roy:0, stock:900, cap:[9999,0], hrs:1.5, util:75, vat:.025, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
+    un:1, compK:.15, shrink:.02, rv:'아이스크림 할인점', px:'슈퍼마켓 매출의 50%',
+    d:'가장 싸게 열 수 있다. 그래서 옆에 하나 더 생기기도 가장 쉽다. 남는 건 매출의 30%가 안 된다.'},
+  wash:{n:'셀프빨래방', ic:'빨', menu:'세탁+건조 한 번', price:9500, tk:1, del:0, el:1.2, cogs:{ind:.27,fr:.29}, intr:{ind:150,fr:180}, equip:9000, fran:800, roy:20, stock:50, cap:[70,0], hrs:1.5, util:30, seat:0, seatDef:0, turn:0, lic:'자유업', kit:0,
+    un:1, compK:.15, shrink:0, rv:'셀프빨래방', px:'세탁소 매출의 160%',
+    d:'세탁기·건조기 값이 초기 투자의 대부분이다. 원룸과 1인 가구가 많은 주거지가 맞고, 기계 대수가 매출 한도다.'},
+};
+const KEYS = Object.keys(ITEMS);
+const A = { // 공통 가정값
+  deliv:.29, card:.01, wage:238, misc:45, ownerIns:35, loanRate:.065, loanMonths:60, minWage:10320,
+  itemCost:10, sign:{ind:250,fr:350}, permit:40, brokerRate:.009, restore:15,
+  repStart:{ind:.6,fr:.85}, repMax:{ind:1.1,fr:1.05}
+};
+const EV = [
+  {t:'장마가 길어진다', d:'매장 손님 20% 감소, 배달 15% 증가', hall:.8, del:1.15},
+  {t:'재료값이 올랐다', d:'이번 달 재료비율 4%p 상승', cogs:.04},
+  {t:'연휴와 동네 행사가 겹쳤다', d:'주문 15% 증가', hall:1.15, del:1.15},
+  {t:'근처에 같은 업종 가게가 새로 열었다', d:'경쟁점 1곳 추가, 계속 유지', comp:1},
+  {t:'배달앱 수수료가 올랐다', d:'배달 비용 2%p 상승, 계속 유지', fee:.02, needDel:1},
+  {t:'동네 커뮤니티에 추천 글이 올라왔다', d:'평판 상승', rep:.08},
+  {t:'별점 1점 리뷰가 연달아 달렸다', d:'평판 하락', rep:-.08},
+  {t:'냉장 설비가 고장 났다', d:'수리비 120만 원', once:120},
+  {t:'직원이 갑자기 그만뒀다', d:'이번 달 일손이 한 명분 모자라고 구인 광고에 30만 원', out:1, once:30, needStaff:1},
+  {t:'가게 앞 도로 공사', d:'매장 손님 25% 감소', hall:.75},
+  {t:'새벽에 도난과 기물 파손이 있었다', d:'손실과 수리에 70만 원. CCTV를 돌려 보고 신고했다', once:70, un:1},
+  {t:'결제기가 멈췄다', d:'고칠 때까지 손님 30% 감소, 수리비 50만 원', hall:.7, once:50, un:1},
+  {t:'매장이 지저분하다는 글이 올라왔다', d:'평판 하락. 무인이라도 하루 한 번은 들러야 한다', rep:-.08, un:1},
+];
+const $ = id => document.getElementById(id);
+const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const won = v => { v=Math.round(v); const s=v<0?'-':''; v=Math.abs(v); return s+(v>=10000?Math.floor(v/10000)+'억'+(v%10000?' '+(v%10000).toLocaleString()+'만':''):v.toLocaleString()+'만')+' 원'; };
+const man = v => Math.round(v/1000)/10+'만';   // 사람 수
+const aB = (a,k) => a.ab[k] ? {b:a.ab[k].b, cl:a.ab[k].cl, real:1} : {b:IDX.est[k].b, cl:IDX.est[k].cl, real:0};
+const wkRide = a => a.ride.slice(0,5).reduce((x,y)=>x+y,0)/5;
+/* ---------- 움직임 ---------- */
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ease = k => 1-Math.pow(1-k,4);
+const back = k => 1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);      // 살짝 넘쳤다 돌아오는 곡선. back(0)=0, back(1)=1
+console.assert(Math.abs(back(0))<1e-9 && Math.abs(back(1)-1)<1e-9 && ease(1)===1, '곡선 점검 실패');
+const PREV = {};
+const num = (id,v,cls,tag) => `<${tag||'dd'} data-num="${id}" data-v="${Math.round(v)}" class="${cls||''}">${won(v)}</${tag||'dd'}>`;
+// 금액이 이전 값에서 새 값으로 굴러간다. 화면이 바뀐 직후에는 0부터 올라온다
+function roll(reset){ document.querySelectorAll('[data-num]').forEach(el => { const id=el.dataset.num, to=+el.dataset.v, from=reset?0:(PREV[id]??0); PREV[id]=to;
+  if(RM||from===to) return; const t0=performance.now(), dur=reset?750:380;
+  (function f(now){ if(!el.isConnected) return; const k=Math.min(1,(now-t0)/dur); el.textContent=won(from+(to-from)*ease(k)); if(k<1) requestAnimationFrame(f); })(t0); }); }
+function toast(h,ms){ const t=$('toast'); t.innerHTML=h; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),ms||2300); }
+function confetti(n){ if(RM) return; const c=$('fx'), g=c.getContext('2d'), d=devicePixelRatio||1, w=innerWidth, h=innerHeight; c.width=w*d; c.height=h*d; g.setTransform(d,0,0,d,0,0); c.hidden=false;
+  const col=['--accent','--good','--bad','--water','--ink'].map(css), t0=performance.now();
+  const P=Array.from({length:n},()=>({x:w/2+(Math.random()-.5)*w*.3, y:h*.38, vx:(Math.random()-.5)*15, vy:-7-Math.random()*10, r:Math.random()*6.3, vr:(Math.random()-.5)*.4, s:5+Math.random()*6, c:col[Math.floor(Math.random()*5)]}));
+  (function f(now){ const t=(now-t0)/1000; g.clearRect(0,0,w,h);
+    P.forEach(p => { p.vy+=.35; p.vx*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; g.save(); g.translate(p.x,p.y); g.rotate(p.r); g.globalAlpha=clamp(2.2-t,0,1); g.fillStyle=p.c; g.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66); g.restore(); });
+    if(t<2.2) requestAnimationFrame(f); else c.hidden=true; })(t0); }
+
+/* ---------- 게임 요소: 레벨, 퀘스트, 가게 앞 풍경. 손익 계산에는 영향을 주지 않는다 ---------- */
+const LVX=[0,300,900,2000,4000,7000,11000,16000,22000,30000];      // 누적 매출(만원)이 경험치다
+const LVN=['초보 사장','새내기 사장','동네 사장','단골 부자','골목 대장','상권 유망주','상권 터줏대감','장사 고수','장사 달인','장사의 신'];
+const QUESTS=[['q1','첫 손님을 받는다'],['q2','본전 넘는 하루를 만든다'],['q3','평판 90점을 만든다'],['q4','첫 흑자 달을 낸다'],['q5','석 달 연속 흑자를 낸다'],['q6','1년을 버틴다']];
+const lvOf = xp => LVX.filter(v=>xp>=v).length;
+console.assert(lvOf(0)===1 && lvOf(300)===2 && lvOf(1e9)===10, '레벨 점검 실패');
+let scene=[], pops=[], lvUpT=-1e9, closedToday=false;
+function gain(x){ S.xp+=x; const l=lvOf(S.xp); if(l>S.lv){ S.lv=l; lvUpT=performance.now(); pops.push({t:0,v:'LEVEL UP!',k:2}); } }
+function quest(id){ if(S.q[id]) return; S.q[id]=1; pops.push({t:0,v:'퀘스트 완료!',k:1}); gain(100); paintQuest(); }
+function paintQuest(){ const u=$('quest'); if(u) u.innerHTML=QUESTS.map(([id,t])=>`<li class="${S.q[id]?'done':''}">${t}</li>`).join(''); }
+const SHIRT=['#e24a4a','#3f8fe0','#4fb06a','#f2a900','#9a6be0','#ef7fb0'], HAIR=['#3b2f2f','#6b4423','#c98a2b','#22324d'];
+function spawn(r){ if(scene.length>14) return;
+  for(let i=0;i<Math.min(4,Math.ceil(r.hall/(IT.un?8:Math.max(3,IT.cap[0]/12))));i++){ const d=Math.random()<.5?1:-1; scene.push({x:d>0?-12-Math.random()*90:-1, off:Math.random()*90, d, v:38+Math.random()*26, c:SHIRT[Math.floor(Math.random()*6)], h:HAIR[Math.floor(Math.random()*4)], ph:Math.random()*6}); }
+  for(let i=0;i<Math.min(2,r.del/6);i++) scene.push({x:null, d:Math.random()<.5?1:-1, v:120, r:1, c:'#e24a4a', h:'#22324d', ph:0});
+  if(pops.length<3) pops.push({t:0, v:'+'+Math.round(r.rev)+'만', k:0}); }
+const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+// 큰 머리 두 등신 캐릭터. y 는 발바닥
+function guy(g,x,y,shirt,hair,ph,dir,apron){ x=Math.round(x); y=Math.round(y-Math.abs(Math.sin(ph))*2); const st=Math.sin(ph)>0;
+  g.fillStyle='#3b2f2f'; g.fillRect(x-4,y-4,3,st?4:3); g.fillRect(x+1,y-4,3,st?3:4);
+  g.fillStyle=shirt; g.fillRect(x-5,y-12,10,8); if(apron){ g.fillStyle='#fff'; g.fillRect(x-3,y-11,6,7); }
+  g.fillStyle='#ffd9b3'; g.fillRect(x-7,y-25,14,13);
+  g.fillStyle=hair; g.fillRect(x-7,y-27,14,5); g.fillRect(dir>0?x-7:x+4,y-22,3,5);
+  g.fillStyle='#2b2b2b'; g.fillRect(x+(dir>0?0:-4),y-19,2,3); g.fillRect(x+(dir>0?4:-1)-1,y-19,2,3);
+  g.fillStyle='#f29a9a'; g.fillRect(x+(dir>0?5:-7),y-16,2,2); }
+function drawScene(dt){ const c=$('scene'); if(!c) return; const g=c.getContext('2d'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+  if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); }
+  g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false;
+  const now=performance.now(), day=RM?.5:(now/14000)%1, light=Math.max(0,Math.sin(Math.PI*2*day-.6))*.9+.1, gy=h-24, mx=Math.round(w/2), run=dt*Math.max(S.speed?1:0,Math.min(S.speed,3))/1000;
+  g.fillStyle=mix('#232e56','#a9dcff',light); g.fillRect(0,0,w,gy);
+  g.fillStyle=light>.3?'#ffd84a':'#f3f0d8'; g.beginPath(); g.arc(w*(.15+.7*((day*2)%1)),30-light*8,9,0,7); g.fill();
+  g.fillStyle='rgba(255,255,255,'+(.25+.6*light)+')';
+  for(let i=0;i<3;i++){ const x=((now/90*(.5+i*.3)+i*170)%(w+90))-45, y=14+i*15; g.fillRect(x,y,34,8); g.fillRect(x+7,y-5,18,6); }
+  g.fillStyle=mix('#1a2444','#86bfe6',light); for(let i=0;i*34<w;i++){ const bh=20+(i*37)%31; g.fillRect(i*34,gy-bh,30,bh); }
+  g.fillStyle='#6cbf4b'; g.fillRect(0,gy,w,6); g.fillStyle='#8a6742'; g.fillRect(0,gy+6,w,h-gy-6);
+  g.fillStyle='#75552f'; for(let x=0;x<w;x+=22){ g.fillRect(x,gy+11,10,3); g.fillRect(x+11,gy+18,10,3); }
+  // 가게
+  const sw=96, sh=58, sx0=mx-sw/2, sy0=gy-sh, open=!closedToday;
+  g.fillStyle='#fff3d6'; g.fillRect(sx0,sy0,sw,sh); g.strokeStyle='#17243a'; g.lineWidth=2; g.strokeRect(sx0,sy0,sw,sh);
+  for(let i=0;i<8;i++){ g.fillStyle=i%2?'#fff':'#f2a900'; g.fillRect(sx0-4+i*13,sy0+16,13,8); }
+  g.fillStyle='#17243a'; g.fillRect(sx0+4,sy0-6,sw-8,20);
+  g.fillStyle='#ffd84a'; g.font='400 13px Jua, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(open?IT.n:'쉬는 날',mx,sy0+5);
+  g.fillStyle='#8a5a2b'; g.fillRect(mx-9,gy-28,18,28); g.fillStyle='#ffd84a'; g.fillRect(mx+4,gy-15,2,3);
+  g.fillStyle=!open?'#39466b':light<.45?'#ffe58a':'#bfe6ff'; g.fillRect(sx0+8,sy0+30,24,16); g.fillRect(sx0+sw-32,sy0+30,24,16);
+  if(IT.un){ g.fillStyle='#e24a4a'; g.font='400 10px Jua, sans-serif'; g.fillText('24H',sx0+sw-20,sy0+38); }
+  // 손님과 배달
+  scene.forEach(o => { if(o.x===null) o.x=mx; else if(o.x===-1) o.x=w+12+o.off; o.x+=o.d*o.v*run*(o.r?1:1); o.ph+=run*9;
+    if(o.r){ g.fillStyle='#4fc47f'; g.fillRect(o.x-o.d*13-5,gy-17,10,9); guy(g,o.x,gy-5,o.c,o.h,0,o.d); g.fillStyle='#e24a4a'; g.fillRect(o.x-11,gy-9,22,5); g.fillStyle='#2b2b2b'; g.fillRect(o.x-10,gy-4,5,4); g.fillRect(o.x+5,gy-4,5,4); }
+    else guy(g,o.x,gy,o.c,o.h,o.ph,o.d); });
+  scene=scene.filter(o => o.r ? o.x>-30&&o.x<w+30 : (o.d>0?o.x<mx-2:o.x>mx+2));
+  // 사장(무인이면 없다)과 레벨 이름표
+  const ox=IT.un?mx:mx+sw/2+16, oy=IT.un?sy0-10:gy-34, lu=clamp((now-lvUpT)/1300,0,1);
+  if(!IT.un) guy(g,ox,gy,'#3f8fe0','#3b2f2f',open?now/260:0,-1,1);
+  if(lu<1 && !RM){ g.strokeStyle='#ffd84a'; g.lineWidth=3; g.globalAlpha=1-lu; g.beginPath(); g.arc(ox,IT.un?gy-30:gy-14,10+lu*46,0,7); g.stroke(); g.globalAlpha=1; }
+  g.font='400 11px Jua, sans-serif'; const tag='Lv.'+S.lv+' '+LVN[S.lv-1], tw=g.measureText(tag).width+10, tx=clamp(ox,tw/2+3,w-tw/2-3);
+  g.fillStyle='rgba(23,36,58,.82)'; g.fillRect(tx-tw/2,oy-9,tw,16); g.fillStyle='#fff'; g.fillText(tag,tx,oy);
+  // 튀어 오르는 숫자
+  pops.forEach((q,i) => { q.t+=dt/(q.k?1700:1100); const k=Math.min(1,q.t*5), sc=RM?1:back(k), y=(q.k?sy0-22:sy0-12)-ease(Math.min(1,q.t))*(q.k?16:24), x=mx+(q.k?0:((i%3)-1)*44);
+    g.globalAlpha=clamp((1-q.t)/.3,0,1); g.font='400 '+Math.round((q.k===2?24:q.k?17:16)*sc)+'px Jua, sans-serif'; g.lineWidth=4; g.strokeStyle='#17243a'; g.strokeText(q.v,x,y); g.fillStyle=q.k===2?'#fff':q.k?'#8dffb0':'#ffd84a'; g.fillText(q.v,x,y); g.globalAlpha=1; });
+  pops=pops.filter(q => q.t<1); }
+
+/* ---------- 상태 ---------- */
+let S = null, RUNS = [], D = null, AREA = null, SPOTS = [], IT = ITEMS.chicken;
+const CACHE = {};
+try { RUNS = JSON.parse(localStorage.getItem('sim-runs')||'[]'); } catch(e){}
+function rng(seed){ return () => { seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function fresh(keep){ S={store:store3d(), phase:1, item:keep?S.item:'chicken', area:keep?S.area:null, brand:'ind', capital:8000, reserve:1000, pp:1, app:true, staff:1, off:1, mkt:50, speed:1};
+  IT=ITEMS[S.item]; if(IT.frOnly) S.brand='fr'; sel=-1; walkers=[]; newRivals=[]; D=null; AREA=null; SPOTS=[]; floaters=[]; $('hud').hidden=true; ovT0=performance.now(); render(); draw(); kick(1400); }
+const isFood = s => /음식|주류/.test(s.wl);
+// 동네 자료를 불러 자리별 지표를 계산한다
+async function loadArea(){ const a=IDX.areas.find(x=>x.id===S.area); $('panel').innerHTML='<h2>'+a.n+' 지도를 펴는 중</h2><div class="skel"></div><div class="skel" style="width:72%"></div><div class="skel" style="width:86%"></div>';
+  try{ CACHE[a.id] = CACHE[a.id] || await (await fetch('areas/'+a.id+'.json')).json(); }
+  catch(e){ $('panel').innerHTML='<h2>동네 자료를 불러오지 못했다</h2><p class="hint">'+e+'</p><button id="again">처음으로</button>'; return; }
+  D=CACHE[a.id]; AREA=a; SPOTS=D.spots; prep(); S.phase=2; sel=-1; V.x=VT.x=0; V.y=VT.y=0; V.z=home()*.45; pinT0=performance.now()+380; render(); fly(0,0,home(),1700); }
+function prep(){ const ki=KEYS.indexOf(S.item), riv=D.rn[ki], st=D.st, base=aB(AREA,S.item), city=IDX.city[S.item], rk=clamp(wkRide(AREA)/40000,.4,1.6);
+  SPOTS.forEach(s => { let f=0; for(let i=0;i<st.length;i+=3) if(Math.hypot(st[i]-s.p[0],st[i+1]-s.p[1])<=150) f++;
+    s.food=f; s.riv=riv.filter(r=>Math.hypot(r[1]-s.p[0],r[2]-s.p[1])<=150).length; });
+  const med=[...SPOTS].map(s=>s.food).sort((a,b)=>a-b)[SPOTS.length>>1]||1;
+  SPOTS.forEach(s => { const t=s.tr&&D.tr[s.tr], ti=t&&t.it[S.item];
+    const ok=ti&&ti.b&&ti.b>=.4*base.b&&ti.b<=2.5*base.b;   // 점포 몇 곳짜리 상권은 값이 튄다. 동네 평균에서 너무 멀면 동네 평균을 쓴다
+    s.t=t||null; s.B=ok?ti.b:base.b; s.Bsrc=ok?'tr':base.real?'area':'est'; s.cl=ti?ti.cl:base.cl; s.frN=ti?[ti.fr,ti.n]:null;
+    s.dow=(ti&&ti.dow||city.dow).map(v=>v*7);
+    s.offDow=s.dow.indexOf(Math.min(...s.dow));
+    // 자리 보정: 같은 상권 평균 대비 이 자리가 얼마나 좋은가(가정식). 역에서 가깝고, 주변에 음식점이 많고, 바로 옆 같은 업종이 적을수록 높다
+    s.L=clamp(.88+.22*Math.max(0,1-s.dst/450)*rk+.12*(clamp(s.food/med,.5,1.6)-1)-.025*Math.min(s.riv,6),.7,1.35);
+    s.Le=1+(s.L-1)*(1-.6*IT.del);                 // 배달 비중이 큰 업종은 자리 영향이 작다
+    s.rw=1+.12*s.rs-.12*s.of;                     // 배달 배후(주거 상권이면 유리)
+    s.conv=s.dep+s.rent*100; });
+}
+const SEAT={bent:1,stool:1,bench:2,sling:1,barstool:1,armchair:1,stack:1,windsor:1,'stitched-chair':1};
+function store3d(){ try{ const j=JSON.parse(localStorage.getItem('ufleet.cafe.v1')); if(!j||!Array.isArray(j.items)||!j.items.length) return null;
+  return {name:String(j.name||'').slice(0,22), n:j.items.length, seats:j.items.reduce((a,i)=>a+(SEAT[i.kind]||0),0)}; }catch(e){ return null; } }
+const seatsOf=(st,s)=>Math.min(st?st.seats:IT.seatDef, s.py*2);                     // 평당 2석까지 들어간다(가정)
+const seatF=n=>IT.seatDef? .6+.4*Math.min(n,IT.seatDef*1.25)/IT.seatDef : 1;       // 0석 0.6배, 기본 좌석 1.0배, 그보다 25% 많으면 1.1배(가정)
+function invest(){ const s=SPOTS[sel], b=S.brand, food=isFood(s), k=IT.kit?(food?(s.fac?.5:.7):1):(food||s.fac?.8:1);
+  const it={dep:s.dep, prem:s.prem, broker:Math.round((s.conv<5000?s.dep+s.rent*70:s.conv)*A.brokerRate), interior:Math.round(s.py*IT.intr[b]*k),
+    equip:Math.round(IT.equip*(IT.kit&&food&&s.fac?.6:1)), sign:IT.frOnly?0:A.sign[b], furn:IT.seatDef?Math.min(S.store?S.store.n:30,60)*A.itemCost:0,
+    fran:b==='fr'?IT.fran:0, stock:IT.stock, permit:A.permit, prep:s.rf?0:s.rent+s.mg};
+  it.total=Object.values(it).reduce((a,b)=>a+b,0); it.loan=Math.max(0,it.total+S.reserve-S.capital); it.cash=S.capital+it.loan-it.total; it.k=k; return it; }
+const pmt = P => { const r=A.loanRate/12; return P>0 ? P*r/(1-Math.pow(1+r,-A.loanMonths)) : 0; };
+function fixedMonth(S,s){ return s.rent+s.mg+S.staff*A.wage+IT.util+S.mkt+A.misc+A.ownerIns+S.loan*A.loanRate/12+(S.brand==='fr'?IT.roy:0); }
+// 하루 계산. 테스트하기 쉽게 상태만 받는다.
+function simDay(S, s, r){
+  const m=Math.floor(S.day/30)%12, dow=(S.day+4)%7, ev=S.ev||{}, fx=fixedMonth(S,s)/30;  // 2027-01-01 은 금요일. dow 0=월
+  if(S.off && dow===s.offDow) return {closed:1, orders:0, lost:0, full:0, rev:0, cost:fx, hall:0, del:0};
+  const pf=Math.pow(1/S.pp,IT.el), sea=IDX.city[S.item].season[Math.floor(m/3)], mk=1-Math.exp(-S.mkt/100), comp=1/(1+(IT.compK||.04)*S.comp);
+  const base=s.B*s.Le*10000/30.4/(IT.price*IT.tk);                       // 이 자리 평균 가게의 하루 매장 주문 수
+  const common=s.dow[dow]*sea*pf*S.rep*comp;
+  let hall=base*common*(ev.hall||1)*(.85+r()*.3)*(1+IT.seat*(seatF(S.seats)-1))*(1+.15*mk);
+  let del=0; const dk=IT.del/(1-IT.del);
+  if(IT.del>.03){ if(S.app) del=base*dk*common*(ev.del||1)*(.85+r()*.3)*s.rw*(.7+.6*mk); else hall*=1+.1*dk; }
+  const room=IT.turn?S.seats*IT.turn:1e9, full=Math.max(0,hall-room); hall-=full;        // 좌석이 다 차면 더 못 받는다
+  const want=hall+del, cap=IT.cap[0]+IT.cap[1]*Math.max(0,S.staff-(ev.out||0)), k=Math.min(1,cap/want);
+  const sh=hall*k, sd=del*k, t=IT.price*S.pp*IT.tk/10000, rev=(sh+sd)*t;
+  const cost=rev*(IT.cogs[S.brand]+(ev.cogs||0)) + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)) + fx;
+  return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd};
+}
+// 부가세 실효율(가정): 연매출 4,800만 미만 면제, 1억 400만 미만 간이과세 1.5%, 그 위 일반과세 4%
+const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 : .04;
+// 종합소득세 + 지방소득세(만원). 2026년 귀속 세율표
+function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
+function open(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
+  scene=[]; pops=[]; closedToday=false;
+  Object.assign(S,{xp:0, lv:1, q:{}, phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
+    months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
+  fly(s.p[0],s.p[1],W<500?.7:1.1,1300); $('hud').hidden=false; render(); confetti(70); toast('<b>개업</b>첫 달은 평판이 낮다. 손님이 천천히 는다.',2600); requestAnimationFrame(loop); }
+function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
+  c.rev+=r.rev; c.cost+=r.cost; c.orders+=r.orders; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
+  const tired=S.staff===0&&!S.off&&!IT.un ? .06 : 0;                                         // 혼자서 쉬는 날 없이 하면 서비스가 무너진다
+  S.rep += r.lost>1 ? -.004 : (A.repMax[S.brand]-tired-S.rep)*.008; S.rep=clamp(S.rep,.3,1.25);
+  closedToday=!!r.closed;
+  if(!r.closed){ spawn(r); gain(r.rev); if(r.orders>=1) quest('q1'); if(r.rev>r.cost) quest('q2'); if(S.rep>=.9) quest('q3');
+    bumpT=performance.now(); if(floaters.length<2) floaters.push({t:0, v:'+'+Math.round(r.rev)+'만', dx:(S.rnd()-.5)*34});
+    for(let i=0;i<Math.min(8,Math.ceil(r.hall/(IT.un?8:Math.max(3,IT.cap[0]/12))));i++){ const a=S.rnd()*6.3, d=120+S.rnd()*200; walkers.push({a:[s.p[0]+Math.cos(a)*d,s.p[1]+Math.sin(a)*d], b:s.p, t:0}); }
+    for(let i=0;i<Math.min(8,r.del/3);i++){ const a=S.rnd()*6.3, d=250+S.rnd()*450; walkers.push({a:s.p, b:[s.p[0]+Math.cos(a)*d,s.p[1]+Math.sin(a)*d], t:0, r:1}); } }
+  S.day++;
+  if(S.day%30===0){ const n=S.months.length+1, ann=(S.months.reduce((a,m)=>a+m.rev,0)+c.rev)/n*12, vr=vatRate(ann), vat=c.rev*vr;
+    c.cost+=vat; c.vat=vat; S.vatDue+=vat; c.profit=c.rev-c.cost;
+    const intr=S.loan*A.loanRate/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
+    S.months.push(c);
+    if(c.profit>0) quest('q4'); if(n>=3 && S.months.slice(-3).every(m=>m.profit>0)) quest('q5'); if(n===12 && S.cash>=-1000) quest('q6'); S.cur={rev:0,cost:0,orders:0,lost:0,full:0}; S.ev=null;
+    if(n===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:7,t:'7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.vatDue=0; }
+    if(S.cash<-1000){ S.dead=true; return finish(); }
+    if(n===12) return finish();
+    if(S.rnd()<.6){ const pool=EV.filter(e=>(!e.needDel||(IT.del>.03&&S.app))&&(!e.needStaff||S.staff>0)&&(!e.un||IT.un)), e=pool[Math.floor(S.rnd()*pool.length)]; S.ev=e;
+      if(e.comp){ S.comp++; const i=Math.floor(S.rnd()*D.st.length/3)*3; newRivals.push(['신규 '+IT.n+'(가상)',D.st[i],D.st[i+1]]); }
+      if(e.fee) S.fee+=e.fee; if(e.rep) S.rep+=e.rep; if(e.once){ S.cash-=e.once; S.cur.cost+=e.once; } S.log.unshift({m:n+1,t:e.t,d:e.d}); }
+    toast('<b>'+n+'월 결산 '+(c.profit>=0?'+':'')+won(c.profit)+'</b>'+(S.ev?'다음 달: '+S.ev.t:''));
+    paintMonth(); }
+}
+function loop(ts){ if(S.phase!==4) return; const dt=Math.min(100,ts-(S.last||ts)); S.last=ts;
+  if(S.speed>0){ S.acc+=dt*S.speed; while(S.acc>=240 && S.phase===4){ S.acc-=240; stepDay(); } }
+  walkers.forEach(w => w.t+=dt/1400*Math.max(1,S.speed)); walkers=walkers.filter(w => w.t<1);
+  floaters.forEach(f => f.t+=dt/1100); floaters=floaters.filter(f => f.t<1);
+  drawScene(dt);
+  if(S.phase===4){ paintDay(); draw(); requestAnimationFrame(loop); } }
+function finish(){ S.phase=5; walkers=[]; floaters=[]; $('toast').classList.remove('on');
+  setTimeout(() => { if(S.phase!==5) return; if(S.dead){ const P=$('panel'); P.classList.add('shake'); setTimeout(()=>P.classList.remove('shake'),600); } else if('SAB'.includes(S.res.grade)) confetti(130); }, 450); const P=S.months.map(m=>m.profit), n=P.length, sum=P.reduce((a,b)=>a+b,0), avg=sum/n, last3=P.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,n);
+  const i=S.inv, depr=(i.interior+i.equip+i.sign+i.furn+i.fran)/5*n/12, tax=incomeTax(sum-depr-150);
+  // 지금 접으면: 보증금은 돌려받고, 권리금은 절반만, 설비는 20%만 건진다고 본다(가정). 원상복구비와 남은 대출을 뺀다
+  const exit=S.cash+i.dep+i.prem*.5+(i.equip+i.furn)*.2-SPOTS[sel].py*A.restore-S.loan-S.vatDue-tax;
+  S.res={sum, avg, last3, depr, tax, exit, net:(sum-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
+  RUNS.unshift({item:IT.n, spot:AREA.n+' '+SPOTS[sel].n, brand:S.brand, grade:S.res.grade, avg:Math.round(avg)}); RUNS=RUNS.slice(0,8);
+  try { localStorage.setItem('sim-runs', JSON.stringify(RUNS)); } catch(e){}
+  $('hud').hidden=true; render(); draw(); }
+
+/* ---------- 지도 ---------- */
+const cv = $('map'), cx = cv.getContext('2d');
+const V = {x:0, y:0, z:.6}, VT = {x:0, y:0, z:.6};      // 지금 시점과 가려는 시점. 매 프레임 조금씩 따라간다
+let W=0, H=0, sel=-1, walkers=[], newRivals=[], floaters=[], ovT0=0, pinT0=0, bumpT=0, animUntil=0;
+const home = () => W<500?.42:.62;
+const pulsing = () => !RM && S && S.phase<4 && (D ? sel>=0 : !!S.area);
+function kick(ms){ animUntil=Math.max(animUntil,performance.now()+ms); if(!kick.on){ kick.on=true; requestAnimationFrame(tick); } }
+function tick(ts){ const dt=Math.min(50,ts-(tick.l||ts)); tick.l=ts; const k=1-Math.exp(-dt/130);
+  V.x+=(VT.x-V.x)*k; V.y+=(VT.y-V.y)*k; V.z+=(VT.z-V.z)*k;
+  if(S.phase!==4) draw();
+  if(ts<animUntil || pulsing()) requestAnimationFrame(tick); else { kick.on=false; tick.l=0; Object.assign(V,VT); if(S.phase!==4) draw(); } }
+function fly(x,y,z,ms){ VT.x=x; VT.y=y; VT.z=z; if(RM){ Object.assign(V,VT); return draw(); } kick(ms||900); }
+function ring(X,Y,r,col){ const k=(performance.now()%1500)/1500; cx.beginPath(); cx.arc(X,Y,r+k*16,0,7); cx.strokeStyle=col; cx.globalAlpha=(1-k)*.75; cx.lineWidth=2.5; cx.stroke(); cx.globalAlpha=1; }
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const sx = x => W/2 + (x-V.x)*V.z, sy = y => H/2 - (y-V.y)*V.z;
+function resize(){ const r=cv.getBoundingClientRect(), d=devicePixelRatio||1; W=r.width; H=r.height; cv.width=W*d; cv.height=H*d; cx.setTransform(d,0,0,d,0,0); draw(); }
+function path(a, ox=0, oy=0){ cx.beginPath(); for(let i=0;i<a.length;i+=2){ const X=sx(a[i])+ox, Y=sy(a[i+1])+oy; i?cx.lineTo(X,Y):cx.moveTo(X,Y); } }
+function dot(X, Y, r, fill, txt, ink){ cx.beginPath(); cx.arc(X,Y,r,0,7); cx.fillStyle=fill; cx.fill(); cx.lineWidth=2; cx.strokeStyle=css('--panel'); cx.stroke();
+  if(txt){ cx.fillStyle=ink; cx.font='400 '+(r+3)+'px Jua, sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText(txt,X,Y+1); } }
+function label(t, X, Y, col, sz){ cx.font='500 '+(sz||11.5)+'px "IBM Plex Sans KR", sans-serif'; cx.textAlign='center'; cx.textBaseline='middle'; cx.lineWidth=3; cx.strokeStyle=css('--panel'); cx.strokeText(t,X,Y); cx.fillStyle=col; cx.fillText(t,X,Y); }
+// 수도권 개요: 위경도를 km 로 펴서 12개 동네를 찍는다
+const HAN=[[126.76,37.62],[126.82,37.585],[126.88,37.555],[126.93,37.53],[126.98,37.515],[127.03,37.525],[127.08,37.525],[127.12,37.545],[127.18,37.56],[127.25,37.555]];
+const ovk = () => Math.min(W/44, H/64), ovx = lon => W/2+(lon-126.955)*88.3*ovk(), ovy = lat => H/2-(lat-37.50)*111*ovk();
+function drawOverview(c){ cx.fillStyle=c.ground; cx.fillRect(0,0,W,H); cx.lineJoin=cx.lineCap='round';
+  cx.beginPath(); HAN.forEach((p,i)=>i?cx.lineTo(ovx(p[0]),ovy(p[1])):cx.moveTo(ovx(p[0]),ovy(p[1]))); cx.strokeStyle=c.water; cx.lineWidth=Math.max(5,1.1*ovk()); cx.stroke();
+  label('한강', ovx(127.19), ovy(37.585), c.sub); label('서울', ovx(126.99), ovy(37.585), c.sub, 15); label('경기', ovx(127.07), ovy(37.31), c.sub, 15);
+  const now=performance.now();
+  IDX.areas.forEach((a,i) => { const kk=RM?1:clamp((now-ovT0-i*45)/420,0,1); if(kk<=0) return;      // 점이 하나씩 튀어나온다
+    const X=ovx(a.lon), Y=ovy(a.lat), on=a.id===S.area, r=(clamp(Math.sqrt(wkRide(a))/28,7,15)+(on?4:0))*back(kk);
+    if(on && !RM) ring(X,Y,r,c.accent);
+    dot(X,Y,r,on?c.accent:a.sido==='서울'?c.ink:c.rail); if(kk>.6) label(a.n.replace('역',''),X,Y+r+12,c.ink,on?14:12.5); }); }
+function draw(){
+  const c = {}; ['ground','road','road-edge','bld','bld-shade','rail','water','park','food','rival','accent','accent-ink','ink','sub','panel','good'].forEach(k => c[k]=css('--'+k));
+  if(!D) return drawOverview(c);
+  cx.fillStyle=c.ground; cx.fillRect(0,0,W,H); cx.lineJoin=cx.lineCap='round';
+  cx.fillStyle=c.park; D.park.forEach(a => { path(a); cx.fill(); });
+  cx.strokeStyle=c.water; cx.lineWidth=Math.max(4,30*V.z); D.water.forEach(a => { path(a); cx.stroke(); });
+  const rw=[3,5,8,13,17];
+  for(const pass of [0,1]) D.roads.forEach(([k,a]) => { path(a); cx.lineWidth=Math.max(1,rw[k]*V.z)+(pass?0:2); cx.strokeStyle=pass?c.road:c['road-edge']; cx.stroke(); });
+  cx.strokeStyle=c.rail; cx.lineWidth=Math.max(1.5,3*V.z); cx.setLineDash([8,5]); D.rail.forEach(a => { path(a); cx.stroke(); }); cx.setLineDash([]);
+  const h=Math.max(2,7*V.z);
+  if(V.z>=.5){ cx.fillStyle=c['bld-shade']; D.bld.forEach(a => { path(a,h*.6,h); cx.fill(); }); }
+  cx.fillStyle=c.bld; cx.strokeStyle=c['bld-shade']; cx.lineWidth=.6; D.bld.forEach(a => { path(a); cx.closePath(); cx.fill(); cx.stroke(); });
+  const ki=KEYS.indexOf(S.item), st=D.st, fr=Math.max(1.4,2.6*V.z);
+  cx.fillStyle=c.food; cx.beginPath(); for(let i=0;i<st.length;i+=3){ if(st[i+2]===ki) continue; const X=sx(st[i]),Y=sy(st[i+1]); if(X<-5||Y<-5||X>W+5||Y>H+5) continue; cx.moveTo(X+fr,Y); cx.arc(X,Y,fr,0,7); } cx.fill();
+  D.names.forEach(n => { const X=sx(n[1]),Y=sy(n[2]); if(X>30&&X<W-30&&Y>12&&Y<H-12) label(n[0],X,Y,c.sub); });
+  const s=SPOTS[sel];
+  if(s){ cx.beginPath(); cx.arc(sx(s.p[0]),sy(s.p[1]),150*V.z,0,7); cx.strokeStyle=c.accent; cx.lineWidth=1.5; cx.setLineDash([6,5]); cx.stroke(); cx.setLineDash([]);
+    cx.globalAlpha=.1; cx.fillStyle=c.accent; cx.fill(); cx.globalAlpha=1; }
+  const rv=D.rn[ki].concat(newRivals), nearR=s?rv.filter(r=>Math.hypot(r[1]-s.p[0],r[2]-s.p[1])<=150).sort((a,b)=>Math.hypot(a[1]-s.p[0],a[2]-s.p[1])-Math.hypot(b[1]-s.p[0],b[2]-s.p[1])).slice(0,5):[];
+  rv.forEach(r => dot(sx(r[1]),sy(r[2]),Math.max(3.5,5*Math.min(1.2,V.z)),c.rival));
+  rv.forEach(r => { if(V.z>=2 || nearR.includes(r) || r[0].startsWith('신규')) label(r[0],sx(r[1]),sy(r[2])-13,c.rival); });   // 이름은 가까운 다섯 곳만
+  dot(sx(0),sy(0),11,c.ink,'역',c.panel); label(AREA.n,sx(0),sy(0)+20,c.ink);
+  walkers.forEach(w => { const k=w.t, x=w.a[0]+(w.b[0]-w.a[0])*k, y=w.a[1]+(w.b[1]-w.a[1])*k; cx.beginPath(); cx.arc(sx(x),sy(y),w.r?3.4:2.6,0,7); cx.fillStyle=w.r?c.good:c.ink; cx.fill(); });
+  const now=performance.now();
+  if(s) floaters.forEach(f => { cx.globalAlpha=1-f.t*f.t; label(f.v, sx(s.p[0])+f.dx, sy(s.p[1])-26-ease(f.t)*40, c.good, 13.5); cx.globalAlpha=1; });   // 그날 매출이 가게 위로 떠오른다
+  SPOTS.forEach((p,i) => { if(S.phase>2 && i!==sel) return; const kk=RM||S.phase>2?1:clamp((now-pinT0-i*55)/400,0,1); if(kk<=0) return;   // 매물 핀이 차례로 떨어진다
+    const X=sx(p.p[0]), Y=sy(p.p[1])-(1-kk)*26, r=(i===sel?15:11)*back(kk)*(S.phase===4?1+.2*Math.max(0,1-(now-bumpT)/260):1);
+    if(i===sel && S.phase<4 && !RM) ring(X,Y,r,c.accent);
+    dot(X,Y,r,c.accent,S.phase>2?IT.ic:String(i+1),c['accent-ink']); });
+}
+// 끌어서 이동, 눌러서 선택
+let drag=null;
+cv.addEventListener('pointerdown', e => { drag={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y,m:0}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.m=Math.max(drag.m,Math.hypot(dx,dy)); if(!D) return; V.x=VT.x=drag.vx-dx/V.z; V.y=VT.y=drag.vy+dy/V.z; draw(); });
+cv.addEventListener('pointerup', e => { if(drag && drag.m<6){ const r=cv.getBoundingClientRect(), X=e.clientX-r.left, Y=e.clientY-r.top;
+    if(S.phase===1){ const a=IDX.areas.find(a => Math.hypot(ovx(a.lon)-X, ovy(a.lat)-Y) < 22); if(a){ S.area=a.id; render(); draw(); } }
+    else if(S.phase===2){ const i=SPOTS.findIndex(s => Math.hypot(sx(s.p[0])-X, sy(s.p[1])-Y) < 20); if(i>=0) pick(i); } } drag=null; });
+cv.addEventListener('wheel', e => { if(!D) return; e.preventDefault(); zoom(e.deltaY<0?1.2:1/1.2); }, {passive:false});
+function zoom(k){ if(!D) return; fly(VT.x,VT.y,clamp(VT.z*k,.3,3),450); }
+$('zin').onclick=()=>zoom(1.3); $('zout').onclick=()=>zoom(1/1.3); $('zhome').onclick=()=>fly(0,0,home());
+addEventListener('resize', resize);
+
+/* ---------- 계약 전 점검 ---------- */
+function checks(s){ const L=[], fr=S.brand==='fr', lim=AREA.sido==='서울'?90000:69000;
+  if(s.viol) L.push(['w','건축물대장에 위반건축물로 올라 있다. 영업신고가 반려될 수 있으니 계약 전에 구청에 확인한다.']);
+  if(IT.lic==='일반음식점' && /제1종/.test(s.use)) L.push(['w','건물 용도가 제1종 근린생활시설이다. 일반음식점은 제2종이어야 해서 용도변경이 되는지 먼저 확인한다.']);
+  if(IT.kit && !isFood(s)) L.push(['w',`지금은 ${s.was} 자리다. 급배수, 환기 덕트, 가스, 전기 용량을 새로 넣어야 해서 인테리어비를 전액으로 잡았다.`]);
+  if(s.pc) L.push(['w','권리금이 비공개(협의)다. 0원으로 계산했으니 중개사에게 꼭 확인한다.']);
+  else if(s.prem) L.push(['w',`권리금 ${won(s.prem)}은 임대차와 별도로 권리양수도 계약서를 쓴다. 나갈 때 다음 임차인을 못 구하면 돌려받지 못한다.`]);
+  if(S.item==='cvs' && s.riv) L.push(['w',`150m 안에 편의점이 ${s.riv}곳 있다. 담배소매인 지정은 기존 판매점과 거리 제한(서울 대부분 100m, 그 밖 50m)이 있어 못 받으면 매출이 크게 준다. 계산에는 넣지 않았다.`]);
+  if(s.yr && s.yr<1995) L.push(['i',`${s.yr}년 준공 건물이다. 계약전력(전기 용량)과 정화조 용량, 누수 이력을 확인한다.`]);
+  L.push([s.conv<=lim?'o':'w', s.conv<=lim ? `환산보증금 ${won(s.conv)}(보증금 + 월세 x 100). ${AREA.sido==='서울'?'서울 9억':'과밀억제권역 6억 9천만'} 원 이하라 임대료 인상이 연 5%로 묶이고, 10년까지 계약 갱신을 요구할 수 있다.`
+    : `환산보증금 ${won(s.conv)}이 상가임대차보호법 기준을 넘는다. 임대료 인상 상한(5%)이 적용되지 않는다.`]);
+  if(s.rf) L.push(['o','렌트프리(공사 기간 임대료 면제) 협의가 되는 매물이다. 공사 기간 임대료를 0원으로 잡았다.']); else L.push(['i','공사 기간 한 달 치 임대료를 초기 비용에 넣었다. 계약할 때 렌트프리를 요구해 볼 수 있다.']);
+  if(/외부/.test(s.wc) && (S.item==='cafe'||S.item==='pub')) L.push(['i',`화장실이 ${s.wc}이다. 오래 앉는 업종은 화장실이 재방문을 가른다.`]);
+  L.push(['i','등기부등본에서 근저당과 소유자를 확인하고, 건축물대장의 용도와 면적이 매물 설명과 같은지 본다.']);
+  return L; }
+function todo(){ const L=[], fr=S.brand==='fr';
+  if(S.item==='cvs') L.push('편의점은 영업신고가 필요 없는 자유업이다. 대신 담배소매인 지정, 주류 판매, 즉석조리(휴게음식점) 신고를 따로 챙긴다.');
+  else if(IT.un&&IT.lic==='자유업') L.push('영업신고가 필요 없는 자유업이라 사업자등록만 하면 연다. 대신 CCTV 안내판, 무인 결제기, 출입 인증기와 24시간 민원 전화를 준비한다.');
+  else if(IT.un) L.push('커피 머신을 두는 무인 카페도 식품 영업이다. 위생교육을 받고 휴게음식점(또는 식품자동판매기영업) 신고를 한 뒤 사업자등록을 한다.');
+  else L.push(`위생교육(신규 6시간, 온라인 가능)과 보건증을 먼저 받고 ${IT.lic} 영업신고를 한다. 그다음 사업자등록(개업 20일 안)이다.`);
+  if(S.item==='pub'||S.item==='chicken') L.push('술을 팔려면 일반음식점이어야 한다. 사업자등록 때 주류 판매를 함께 신고한다.');
+  if(fr) L.push('가맹계약 14일 전에 정보공개서를 받아야 한다. 예상매출액 산정서, 영업지역 보호 범위, 인테리어 재시공 주기, 위약금을 확인한다.');
+  L.push('연매출 1억 400만 원 미만이 예상되면 간이과세로 시작할 수 있다. 세금계산서가 필요한 거래처가 있으면 일반과세가 낫다.');
+  L.push(IT.un?'사업용 계좌와 카드를 따로 만든다. 직장에 다니면서 한다면 회사 겸업 규정을 먼저 확인한다.':'사업용 계좌와 카드를 따로 만든다. 카드 단말기와 배달앱 입점은 신청부터 1~2주가 걸린다.');
+  if(S.staff) L.push('직원은 근로계약서를 쓰고 4대보험에 가입한다. 주 15시간 이상이면 주휴수당, 1년 넘으면 퇴직금이 생긴다.');
+  L.push((IT.un?'화재보험과 영업배상책임보험에 든다.':'화재보험과 음식물배상책임보험에 든다.')+' 소상공인 정책자금(소진공)과 지역 신용보증재단 보증을 대출 전에 알아본다.');
+  return L; }
+
+/* ---------- 화면 ---------- */
+function pick(i){ sel=i; render(); const s=SPOTS[i]; fly(s.p[0]*.6, s.p[1]*.6, Math.max(VT.z, home()*1.25)); }
+function setv(k,v){ S[k]=v; if(S.phase===3) render(); else paintCtl(); }
+const range=(id,lab,k,min,max,step,show)=>`<div class="field"><label for="${id}">${lab}<b id="${id}v">${show(S[k])}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-k="${k}"></div>`;
+const seg=(k,opts)=>`<div class="seg">${opts.map(([v,t])=>`<button data-seg="${k}" data-v="${v}" class="${String(S[k])===String(v)?'sel':''}">${t}</button>`).join('')}</div>`;
+const SHOW={pp:v=>(Math.round(IT.price*v/100)*100).toLocaleString()+'원', mkt:v=>won(+v), capital:v=>won(+v), reserve:v=>won(+v)};
+function controls(){ return (IT.el?range('pp',IT.menu+' 가격','pp',.85,1.2,.01,SHOW.pp):'')
+  + (IT.frOnly?'':range('mkt',IT.un?'월 광고비 (지도 광고·전단·SNS)':'월 광고비 (배달앱 광고·전단·SNS)','mkt',0,300,10,SHOW.mkt))
+  + (IT.un?'<p class="hint">무인 매장이라 직원도 쉬는 날도 없다. 24시간 열어 두고 사장이 하루 한 번 들러 청소하고 채운다.</p>'
+    :`<div class="field"><label>직원 (한 명 월 ${A.wage}만 원)</label>${seg('staff',[[0,'혼자'],[1,'1명'],[2,'2명'],[3,'3명']])}</div>`
+  + `<div class="field"><label>쉬는 날</label>${seg('off',[[1,'주 1일 쉰다'],[0,'연중무휴']])}</div>`)
+  + (IT.del>.03?`<div class="field"><label>배달앱</label>${seg('app',[[true,'입점'],[false,'매장·포장만']])}</div>`:''); }
+const srcTag = s => IT.px?'<span class="tag">환산</span>':s.Bsrc==='tr'?'<span class="tag real">실데이터</span>':s.Bsrc==='area'?'<span class="tag real">동네 평균</span>':'<span class="tag">추정</span>';
+function render(){
+  const enter=render.ph!==S.phase; render.ph=S.phase;
+  [...$('steps').children].forEach((li,i)=>li.classList.toggle('on',i===S.phase-1));
+  $('h1').textContent = S.phase===1||!AREA ? '첫 가게를 먼저 열어 본다' : `${AREA.n}에서 ${IT.n}을 열어 본다`;
+  $('zoom').hidden=!D;
+  $('legend').innerHTML = D ? `<span><i style="background:var(--accent)"></i>임대 매물</span><span><i style="background:var(--rival)"></i>영업 중인 ${IT.rv||IT.n}</span><span><i style="background:var(--food)"></i>다른 음식점</span>`
+    : '<span><i style="background:var(--ink)"></i>서울</span><span><i style="background:var(--rail)"></i>경기</span><span>원 크기 = 역 승하차 인원</span>';
+  const P=$('panel');
+  if(S.phase===1){ const a=IDX.areas.find(x=>x.id===S.area), ki=KEYS.indexOf(S.item), c=IDX.city[S.item], rt=IT.px?'<span class="tag">환산</span>':'<span class="tag real">실데이터</span>';
+    P.innerHTML=`<h2>무엇을, 어디에 열까</h2>
+    <div class="items">${KEYS.map(k=>`<button data-item="${k}" class="${k===S.item?'sel':''} ${ITEMS[k].un?'un':''}"><b>${ITEMS[k].ic}</b>${ITEMS[k].n}</button>`).join('')}</div>
+    <p class="hint">${IT.d}</p>
+    <dl class="kv"><dt>서울 점포당 월 매장 매출, 중간값 ${rt}</dt>${num('cb',c.b)}
+      <dt>하위 25% ~ 상위 25%</dt><dd>${won(c.p25)} ~ ${won(c.p75)}</dd>
+      <dt>한 해에 문 닫는 비율 ${rt}</dt><dd>${c.cl}%</dd>
+      ${IT.px?'':`<dt>가맹점 비중 ${rt}</dt><dd>${Math.round(c.frShare*100)}%</dd>`}</dl>
+    <p class="hint">${IT.px?`무인 업종은 상권 매출 통계가 따로 없다. ${IT.px}로 환산한 값이고 폐업률도 그 업종 것이다. 실제 무인 매장은 이보다 크게 다를 수 있다. `:''}매장 매출은 카드사 결제 기반 추정이라 배달앱 안에서 결제한 금액은 빠져 있다. 배달 매출은 업종별 비중(가정)으로 따로 더한다.</p>
+    <h3>동네를 고른다</h3>
+    <div class="spots">${IDX.areas.map(x=>{ const b=aB(x,S.item); return `<button class="spot ${x.id===S.area?'sel':''}" data-area="${x.id}"><span class="no ${x.sido==='경기'?'gg':''}">${x.sido[0]}</span><span class="nm">${x.n} · ${x.gu}</span><span class="rt">월 ${b.b.toLocaleString()}만${b.real?'':' *'}</span>
+      <small>${IT.rv||IT.n} ${x.cnt[ki]}곳 · 평일 승하차 ${man(wkRide(x))} 명 · 1층 평당 월세 ${x.rent}만 원</small></button>`; }).join('')}</div>
+    <p class="hint">오른쪽 금액은 그 동네 ${IT.n} 한 곳의 월 매장 매출이다. * 표시는 경기도라 서울 역세권 평균으로 추정한 값이다. 점포 수는 역 반경 700m 기준이다.</p>
+    <button class="go" id="next" ${a?'':'disabled'}>${a?a.n+'으로 간다':'동네를 골라 주세요'}</button>${history()}`;
+  } else if(S.phase===2){ const s=SPOTS[sel];
+    P.innerHTML=`<h2>어느 자리에 열까</h2><p class="hint">노란 번호는 지금 임대로 나와 있는 실제 1층 매물이다. 빨간 점은 영업 중인 ${IT.rv||IT.n}이다.</p>
+    <div class="spots">${SPOTS.map((s,i)=>`<button class="spot ${i===sel?'sel':''}" data-spot="${i}"><span class="no">${i+1}</span><span class="nm">${s.n}</span><span class="rt">월 ${s.rent}만</span><small>${s.py}평 · 보증금 ${won(s.dep)} · 권리금 ${s.pc?'협의':s.prem?won(s.prem):'없음'} · ${s.was}</small></button>`).join('')}</div>
+    ${s?`<dl class="kv">
+      <dt>역까지 직선거리 <span class="tag real">실측</span></dt><dd>${s.dst}m</dd>
+      <dt>150m 안 음식점 · 같은 업종 <span class="tag real">실데이터</span></dt><dd>${s.food}곳 · ${s.riv}곳</dd>
+      <dt>상권 · 저녁 유동인구 지수 <span class="tag ${s.t?'real':''}">${s.t?'실데이터':'자료 없음'}</span></dt><dd>${s.t?s.t.n+' · '+s.t.flow:'-'}</dd>
+      <dt>이 상권 ${IT.n} 월 매장 매출 ${srcTag(s)}</dt><dd>${won(s.B)}</dd>
+      <dt>이 상권 ${IT.n} 연 폐업률 ${srcTag(s)}</dt><dd>${s.cl}%</dd>
+      <dt>이 자리 보정 <span class="tag">가정</span></dt><dd>평균의 ${Math.round(s.Le*100)}%</dd>
+      <dt>월세 + 관리비 <span class="tag real">실매물</span></dt><dd>${won(s.rent+s.mg)} · 평당 ${(s.rent/s.py).toFixed(1)}만</dd>
+      <dt>건물 <span class="tag real">실매물</span></dt><dd>${s.use.replace('근린생활시설','근생')||'-'}${s.yr?' · '+s.yr+'년':''}</dd>
+      <dt>매물번호</dt><dd>${s.no}</dd></dl>
+      <h3>계약 전에 볼 것</h3><ul class="chk">${checks(s).map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>
+      <p class="hint">임대 조건은 <a href="https://www.nemoapp.kr/store" target="_blank" rel="noopener">네모</a>에 2026년 11월 26일 올라와 있던 값이다. 유동인구 지수는 서울 전체 상권의 17~24시 중간값을 100으로 둔 값이다.${AREA.sido==='경기'?' 경기도는 상권 매출 자료가 없어 서울 역세권 평균으로 추정했다.':''}</p>`:''}
+    <button class="go" id="next" ${s?'':'disabled'}>${s?'이 자리로 정한다':'자리를 골라 주세요'}</button><button id="back">업종·동네 다시 고르기</button>`;
+  } else if(S.phase===3){ const it=invest(), s=SPOTS[sel], fm=fixedMonth({...S,loan:it.loan},s)+pmt(it.loan)-it.loan*A.loanRate/12;
+    const dm=S.app&&IT.del>.03?IT.del:0, vr=IT.cogs[S.brand]+A.card+dm*A.deliv+(IT.vat!=null?IT.vat:.03), bep=fm/(1-vr), exp=s.B*s.Le/(1-dm), need=fm*3;
+    P.innerHTML=`<h2>가게를 세팅한다</h2><p class="hint">${s.n} · ${s.py}평 · ${IT.n}</p>
+    ${range('capital','내 돈 (자기자본)','capital',2000,20000,500,SHOW.capital)}
+    ${range('reserve','개업 뒤 남겨 둘 운영자금','reserve',0,4000,250,SHOW.reserve)}
+    ${IT.frOnly?'':`<div class="field"><label>브랜드</label>${seg('brand',[['ind','개인 브랜드'],['fr','프랜차이즈 가맹']])}</div>
+    <p class="hint">${S.brand==='fr'?'처음부터 이름값이 있다. 대신 가맹비·로열티가 들고 본사 물류라 재료비가 높다.':'초기 비용과 재료비가 낮다. 대신 평판을 처음부터 쌓아야 한다.'}</p>`}
+    ${controls()}
+    ${IT.seatDef?`<div class="box"><b>${S.store&&S.store.name?S.store.name:'매장 꾸미기'}</b>
+      <p class="hint">${S.store?`3D로 꾸민 매장: 좌석 ${S.store.seats}석, 가구·집기 ${S.store.n}개.${S.store.seats>s.py*2?` 이 자리는 ${s.py}평이라 ${s.py*2}석까지만 계산한다.`:''}`:`아직 꾸미지 않았다. 좌석 ${Math.min(IT.seatDef,s.py*2)}석짜리 기본 매장으로 계산한다.`} 좌석이 적으면 매장 손님이 줄고, 가구·집기가 많으면 초기 투자가 는다.</p>
+      <button id="d3open">${S.store?'3D로 다시 꾸민다':'3D로 매장을 꾸민다'}</button></div>`:''}
+    <h3>초기 투자</h3>
+    <dl class="kv"><dt>보증금</dt><dd>${won(it.dep)}</dd><dt>권리금</dt><dd>${won(it.prem)}</dd><dt>중개 수수료 (0.9%)</dt><dd>${won(it.broker)}</dd>
+      ${it.interior?`<dt>인테리어${it.k<1?' (기존 시설 일부 활용)':''}</dt><dd>${won(it.interior)}</dd>`:''}${it.equip?`<dt>주방·영업 설비</dt><dd>${won(it.equip)}</dd>`:''}
+      ${it.sign?`<dt>간판</dt><dd>${won(it.sign)}</dd>`:''}${it.furn?`<dt>가구·집기</dt><dd>${won(it.furn)}</dd>`:''}
+      ${it.fran?`<dt>가맹비·교육비${IT.frOnly?'·상품 준비금':''}</dt><dd>${won(it.fran)}</dd>`:''}${it.stock?`<dt>초도 물품</dt><dd>${won(it.stock)}</dd>`:''}
+      <dt>인허가·교육·보험</dt><dd>${won(it.permit)}</dd><dt>공사 기간 임대료</dt><dd>${won(it.prep)}</dd>
+      <dt class="tot">초기 투자</dt>${num('tot',it.total,'tot')}
+      <dt>대출 (연 ${A.loanRate*100}%, 5년 원리금균등)</dt>${num('loan',it.loan,it.loan?'neg':'')}
+      <dt>매달 갚는 돈</dt>${num('pay',pmt(it.loan))}<dt>개업 날 통장</dt>${num('open',it.cash)}</dl>
+    <h3>한 달 손익 구조</h3>
+    <dl class="kv"><dt>매달 나가는 고정 지출</dt>${num('fm',fm)}<dt>본전이 되는 월 매출</dt>${num('bep',bep)}
+      <dt>이 자리 평균 가게의 월 매출 (배달 포함 추정)</dt><dd>${won(exp)}</dd></dl>
+    <ul class="chk">
+      <li class="${bep<=exp?'o':'w'}">${bep<=exp?`평균만 팔아도 본전(${won(bep)})은 넘는 구조다.`:`이 자리 평균 가게보다 ${(bep/exp).toFixed(1)}배를 팔아야 본전이다.`}</li>
+      <li class="${it.cash>=need?'o':'w'}">${it.cash>=need?'고정 지출 석 달 치 이상을 들고 시작한다.':`개업 날 통장이 고정 지출 석 달 치(${won(need)})에 못 미친다. 첫 반년은 적자가 흔하다.`}</li>
+      ${it.loan>10000?'<li class="w">대출이 1억 원을 넘는다. 담보 없이 이만큼 빌리기는 어렵고, 원리금이 손익을 누른다.</li>':''}
+      ${IT.un?'<li class="i">무인이라 인건비는 0원이지만 따라 하기도 쉽다. 근처에 같은 매장이 하나 생기면 매출이 눈에 띄게 준다.</li>':''}
+      ${S.staff===0&&!S.off&&!IT.un?`<li class="w">혼자서 쉬는 날 없이 하루 ${IT.hrs}시간이다. 몸이 버티지 못하면 평판부터 떨어진다.</li>`:''}</ul>
+    <details><summary>개업 전에 해야 할 일</summary><ul>${todo().map(t=>`<li>${t}</li>`).join('')}</ul></details>
+    <button class="go" id="next">개업한다</button><button id="back">자리 다시 고르기</button>`;
+  } else if(S.phase===4){
+    P.innerHTML=`<h2>영업 중</h2>
+    <div class="seg">${[[0,'멈춤'],[1,'1배'],[4,'4배'],[12,'12배']].map(([v,t])=>`<button data-seg="speed" data-v="${v}" class="${S.speed===v?'sel':''}">${t}</button>`).join('')}</div>
+    <canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas>
+    <div class="lv"><b id="lvb">Lv.1</b><span id="lvt"></span><div class="xp"><i id="xpi"></i></div></div>
+    <div class="big"><div><small>통장</small><b id="vcash"></b></div><div><small>이번 달 손익</small><b id="vpro"></b></div>
+      <div><small>오늘까지 하루 평균 주문</small><b id="vord"></b></div><div><small>평판</small><b id="vrep"></b></div></div>
+    <div class="bars" id="bars"></div><div style="height:10px"></div>
+    <ul class="log" id="log"></ul>
+    <h3>퀘스트</h3><ul class="quest" id="quest"></ul>
+    <div id="ctl">${controls()}</div>`;
+    paintMonth(); paintDay(); paintQuest();
+  } else { const r=S.res, s=SPOTS[sel], n=S.months.length, T=k=>S.months.reduce((a,m)=>a+(m[k]||0),0), i=S.inv;
+    const days=S.off?26:30, hours=IT.hrs*days, wageH=Math.round(r.net*10000/hours), sunk=i.total-i.dep, pay=r.last3>0?Math.ceil(sunk/r.last3):0;
+    const cap=IT.cap[0]+IT.cap[1]*S.staff, avgOrd=T('orders')/(n*30), mrev=T('rev')/n, why=[], dm=S.app&&IT.del>.03?IT.del:0, peer=s.B/(1-dm);
+    why.push(`월평균 매출 ${won(mrev)}. 이 상권 ${IT.n} 평균(${won(peer)}, 배달 포함 추정)의 ${Math.round(mrev/peer*100)}%다.`);
+    why.push(`하루 평균 ${avgOrd.toFixed(0)}건을 팔았다.`+(cap<9000?(IT.un?` 기계가 감당하는 양은 하루 ${cap}건이다.`:` 지금 인원이 감당하는 양은 하루 ${cap}건이다.`):''));
+    if(T('lost')/(n*30)>2) why.push(`${IT.un?'기계가 다 돌고 있어':'일손이 모자라'} 하루 평균 ${(T('lost')/(n*30)).toFixed(0)}건을 놓쳤다. 놓친 날은 평판도 깎였다.`);
+    if(T('full')/(n*30)>1) why.push(`좌석 ${S.seats}석이 꽉 차 하루 평균 ${(T('full')/(n*30)).toFixed(0)}건을 돌려보냈다. 이 업종은 평수가 매출 한도다.`);
+    if(IT.un) why.push(`사람을 쓰지 않아 인건비가 0원이다. 대신 도난·파손·고장과 청소가 전부 사장 일이고, 하루 ${IT.hrs}시간쯤 든다고 봤다.`);
+    if(cap>avgOrd*2 && S.staff) why.push('직원 수에 비해 주문이 적었다. 인건비가 손익을 눌렀다.');
+    why.push(`월세와 관리비로 한 달 ${won(s.rent+s.mg)}, 매출의 ${((s.rent+s.mg)/mrev*100).toFixed(0)}%가 나갔다. 흔히 10%를 넘으면 무겁다고 본다.`);
+    if(S.princ>1) why.push(`손익과 별개로 대출 원금 ${won(S.princ)}을 갚았다. 장부 손익보다 통장이 더 빨리 줄어드는 이유다.`);
+    why.push(r.net>0?`세금을 내고 남는 돈을 사장 시급으로 치면 ${wageH.toLocaleString()}원이다(월 ${hours}시간). 2026년 최저임금은 ${A.minWage.toLocaleString()}원이다.`:'사장 몫의 인건비가 한 푼도 남지 않았다.');
+    why.push(`이 상권 ${IT.n}은 한 해에 ${s.cl}%가 문을 닫는다.`);
+    P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':'1년 결산'}</h2>
+    <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}<br>Lv.${S.lv} ${LVN[S.lv-1]} · 퀘스트 ${Object.keys(S.q).length}/${QUESTS.length} 완료</span></p></div>
+    <dl class="kv"><dt>누적 매출</dt>${num('rev',T('rev'))}<dt>누적 손익 (부가세 뺀 뒤)</dt>${num('sum',r.sum,r.sum>=0?'pos':'neg')}
+      <dt>종합소득세 (내년 5월, 추정)</dt><dd>${won(r.tax)}</dd><dt>아직 안 낸 부가세</dt><dd>${won(S.vatDue)}</dd>
+      <dt class="tot">세금 뒤 월 소득</dt>${num('net',r.net,'tot '+(r.net>=0?'pos':'neg'))}
+      <dt>마지막 통장</dt><dd class="${S.cash<0?'neg':''}">${won(S.cash)}</dd><dt>남은 대출</dt><dd>${won(S.loan)}</dd>
+      <dt>투자금 회수 (보증금 제외 ${won(sunk)})</dt><dd>${pay?'약 '+pay+'개월':'회수 불가'}</dd>
+      <dt>지금 접으면 손에 남는 돈</dt>${num('exit',r.exit,r.exit>=S.capital?'pos':'neg')}</dl>
+    <p class="hint">처음 넣은 내 돈은 ${won(S.capital)}이다. 접을 때는 보증금 전액, 권리금 절반, 설비 20%를 건지고 원상복구비(평당 ${A.restore}만 원)와 남은 대출·세금을 뺀다고 가정했다.</p>
+    <div class="bars" id="bars"></div><div style="height:10px"></div>
+    <ul class="why">${why.map(w=>`<li>${w}</li>`).join('')}</ul>
+    <button class="go" id="again2">같은 동네에서 조건만 바꿔 본다</button><button id="again">업종과 동네부터 다시 고른다</button>
+    <a class="cta" href="https://ufleet.co.kr/?utm_source=jari-sim" target="_blank" rel="noopener">이 동네 실제 자리 상담받기</a>
+    <p class="hint">${RUNS.length>=3?'세 판 넘게 해 봤다. 이제 실제 매물과 임대 조건을 대조해 볼 차례다.':'자리와 조건을 바꿔 세 판쯤 해 보면 어디서 돈이 새는지 보인다.'} 시제품이라 상담 연결은 유플릿 홈으로 간다.</p>${history()}`;
+    paintMonth(); }
+  if(S.phase>1) P.insertAdjacentHTML('beforeend', `<details><summary>이 게임이 쓰는 가정</summary><ul>
+    <li>출발점은 그 상권 ${IT.n} 한 곳의 월 매장 매출(서울시 상권분석서비스, 최근 4개 분기 평균)이다. 요일별·분기별 증감도 같은 자료의 실제 비율이다. 경기도는 서울 역세권 7곳 평균으로 추정했다.</li>
+    <li>자리 보정은 역과의 거리, 150m 안 음식점 수, 바로 옆 같은 업종 수로 평균의 70~135% 범위에서 정한다. 배달 비중이 큰 업종은 보정 폭을 줄였다.</li>
+    <li>${IT.n}: 객단가는 ${IT.menu} 가격의 ${IT.tk}배, 재료비율 ${IT.frOnly?'':'개인 '+Math.round(IT.cogs.ind*100)+'%, '}가맹 ${Math.round(IT.cogs.fr*100)}%, 배달 비중 ${Math.round(IT.del*100)}%. ${IT.un?(IT.cap[0]<9000?`기계가 하루 ${IT.cap[0]}건까지 받는다.`:'처리 한도는 두지 않았다.'):`사장 혼자 하루 ${IT.cap[0]}건, 직원 한 명당 ${IT.cap[1]}건을 처리한다.`}</li>
+    ${IT.px?`<li>무인 업종 매출 기준선은 ${IT.px}로 환산한 가정값이다. 도난·분실 손실은 매출의 ${(IT.shrink||0)*100}%로 뒀고, 근처에 같은 매장이 생기면 매출이 ${Math.round((1-1/(1+IT.compK))*100)}%쯤 준다고 봤다.</li>`:''}
+    <li>배달 비용은 배달 매출의 ${A.deliv*100}%, 카드 수수료 ${A.card*100}%. 직원 한 명은 최저임금 월급에 사업주 4대보험을 더해 월 ${A.wage}만 원.</li>
+    <li>고정 지출에는 공과금 ${IT.util}만 원, 세무기장·통신·보험·소모품 ${A.misc}만 원, 사장 본인 건강보험·국민연금 ${A.ownerIns}만 원이 들어 있다.</li>
+    <li>부가세는 연매출 4,800만 원 미만 면제, 1억 400만 원 미만 간이과세(매출의 1.5%), 그 위는 일반과세 실효 4%로 단순화했다.${IT.vat!=null?' '+IT.n+'은 마진이 얇아 '+IT.vat*100+'%로 뒀다.':''} 종합소득세는 손익에서 시설 감가상각(5년)과 기본공제를 뺀 뒤 2026년 세율표로 계산했다.</li>
+    <li>새 가게 평판은 개인 ${A.repStart.ind*100}점, 가맹 ${A.repStart.fr*100}점에서 시작해 천천히 오른다. 주문을 놓치면 깎인다.</li>
+    ${IT.un?'<li>무인 업종은 하루 한두 시간 드는 부업으로 보고 등급 기준을 낮췄다. 월평균 손익 300만 원 이상이 S, 200만 원 이상이 A, 110만 원 이상이 B다.</li>':''}
+    <li>레벨, 퀘스트, 가게 앞 풍경은 재미 요소다. 손익 계산에는 영향을 주지 않는다.</li>
+    <li>좌석 하나는 하루 ${IT.turn||0}건까지 받는다고 봤다(0 이면 좌석 한도 없음).</li>
+    <li>매장은 3D 꾸미기에서 놓은 의자 수를 좌석으로 센다. 평당 2석까지만 인정하고 가구·집기는 1개 ${A.itemCost}만 원으로 계산한다.</li></ul></details>`);
+  // 단계가 바뀌었을 때만 아래에서 차례로 올라온다. 슬라이더를 움직일 때마다 다시 튀면 정신없다
+  P.classList.toggle('enter',enter);
+  if(enter){ [...P.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,14))); P.querySelectorAll('.spots>*,.items>*').forEach((c,i)=>c.style.setProperty('--i',Math.min(i,12))); }
+  roll(enter); kick(60);
+}
+function history(){ return RUNS.length?`<div class="tw"><table><thead><tr><th>지난 판</th><th>업종</th><th>등급</th><th>월평균</th></tr></thead><tbody>${RUNS.map(r=>`<tr><td>${r.spot}</td><td>${r.item}${r.brand==='fr'?' 가맹':''}</td><td>${r.grade}</td><td class="${r.avg>=0?'pos':'neg'}">${won(r.avg)}</td></tr>`).join('')}</tbody></table></div>`:''; }
+function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.day/30);
+  $('hud').innerHTML=`<span><b>2027년 ${m%12+1}월 ${d+1}일</b> ${'금토일월화수목'[S.day%7]}</span><span>통장 <b class="${S.cash<0?'neg':''}">${won(S.cash)}</b></span>`;
+  if(!$('vcash')) return; $('vcash').textContent=won(S.cash); $('vcash').className=S.cash<0?'neg':'';
+  $('vpro').textContent=won(p); $('vpro').className=p>=0?'pos':'neg'; $('vord').textContent=d?(c.orders/d).toFixed(0)+'건':'-'; $('vrep').textContent=(S.rep*100).toFixed(0)+'점';
+  const a=LVX[S.lv-1], b=LVX[S.lv]; $('lvb').textContent='Lv.'+S.lv; $('lvt').textContent=LVN[S.lv-1]+(b?' · 다음 레벨까지 매출 '+won(b-S.xp):' · 최고 레벨');
+  $('xpi').style.width=(b?clamp((S.xp-a)/(b-a),0,1)*100:100)+'%'; }
+function paintMonth(){ const b=$('bars'); if(!b) return; const mx=Math.max(300,...S.months.map(m=>Math.abs(m.profit)));
+  b.innerHTML=Array.from({length:12},(_,i)=>{ const m=S.months[i]; const nw=S.phase===5||i===S.months.length-1;   // 영업 중에는 새로 생긴 막대만, 결산에서는 전부 차례로 자란다
+    return `<div title="${m?won(m.profit):''}">${m?`<i class="${m.profit>=0?'p':'n'} ${nw?'new':''}" style="height:${Math.abs(m.profit)/mx*50}%;--i:${S.phase===5?i:0}"></i>`:''}<em>${i+1}</em></div>`; }).join('');
+  const l=$('log'); if(l) l.innerHTML=S.log.slice(0,6).map(e=>`<li>${e.m}월 · ${e.t}<br><small>${e.d}</small></li>`).join(''); }
+function paintCtl(){ const c=$('ctl'); if(c){ c.innerHTML=controls(); } document.querySelectorAll('[data-seg=speed]').forEach(b=>b.classList.toggle('sel',+b.dataset.v===S.speed)); }
+$('panel').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.item){ S.item=b.dataset.item; IT=ITEMS[S.item]; S.brand=IT.frOnly?'fr':'ind'; S.mkt=IT.frOnly?0:IT.un?20:50; S.pp=1; S.staff=IT.un?0:1; S.off=IT.un?0:1; return render(); }
+  if(b.dataset.area){ S.area=b.dataset.area; render(); return draw(); }
+  if(b.dataset.spot) return pick(+b.dataset.spot);
+  if(b.dataset.seg){ const k=b.dataset.seg, v=b.dataset.v; return setv(k, k==='brand'?v:k==='app'?v==='true':+v); }
+  if(b.id==='next'){ if(S.phase===1) loadArea(); else if(S.phase===2){ S.phase=3; render(); draw(); } else open(); }
+  if(b.id==='d3open'){ $('d3f').src='store3d/index.html'; $('d3').hidden=false; window.scrollTo(0,0); return; }
+  if(b.id==='back'){ if(S.phase===2){ S.phase=1; D=null; AREA=null; SPOTS=[]; sel=-1; } else S.phase=2; render(); draw(); }
+  if(b.id==='again') fresh(true);
+  if(b.id==='again2'){ S.phase=2; newRivals=[]; walkers=[]; pinT0=performance.now(); render(); $('zhome').click(); } });
+$('panel').addEventListener('input', e => { const k=e.target.dataset.k; if(!k) return; S[k]=+e.target.value; $(e.target.id+'v').textContent=SHOW[k](S[k]);
+  if(S.phase===3){ clearTimeout(render.t); const id=e.target.id; render.t=setTimeout(()=>{ render(); const el=$(id); el&&el.focus(); },350); } });
+// 자가 점검: 가격을 올리면 주문이 줄고, 직원이 늘면 고정비가 늘고, 세금은 소득이 늘수록 커진다
+(function(){ const s={B:1000,Le:1,rw:1,dow:[1,1,1,1,1,1,1],offDow:0,rent:100,mg:10}, base={item:'chicken',day:4,pp:1,rep:1,mkt:50,app:true,staff:1,off:0,comp:0,fee:0,loan:0,brand:'ind',seats:16}, f=()=>.5;
+  const keep=IT; IT=ITEMS.chicken; const a=simDay(base,s,f), b=simDay({...base,pp:1.2},s,f);
+  console.assert(b.orders<a.orders && a.rev>0 && fixedMonth({...base,staff:2},s)>fixedMonth(base,s) && incomeTax(6000)>incomeTax(3000) && Math.abs(pmt(6000)*60-6000)<1500, '시뮬 계산 점검 실패', a, b); IT=keep; })();
+fresh(); resize();
+if(document.fonts) document.fonts.ready.then(draw);
+$('d3done').addEventListener('click', ()=>{ $('d3').hidden=true; $('d3f').src='about:blank'; S.store=store3d(); render(); });
+</script>
