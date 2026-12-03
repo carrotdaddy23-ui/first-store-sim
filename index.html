@@ -132,6 +132,17 @@ canvas.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 @keyframes shim{to{background-position:-200% 0}}
 .skel{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:shim 1.1s linear infinite}
 [data-num]{font-variant-numeric:tabular-nums}
+/* 내 캐릭터 */
+canvas.ch{width:auto;height:auto;cursor:default;image-rendering:pixelated;flex:none}
+.me{grid-template-columns:auto 1fr;align-items:center;gap:8px 12px}
+.me .who{display:flex;flex-direction:column;gap:6px;min-width:0}
+.me .who b{font-family:var(--display);font-weight:400;font-size:17px}
+.me input{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--bg);color:var(--ink);width:100%;min-width:0}
+.me .seg button{font-size:12.5px;padding:6px 2px;min-height:36px}
+.evo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-end;gap:2px;border-top:1px dashed var(--line);padding-top:8px}
+.evo div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--sub);text-align:center;flex:1;min-width:0}
+.evo div.now{color:var(--ink);font-weight:600}
+.me .hint{grid-column:1/-1}
 /* 게임 요소: 가게 앞 풍경, 레벨, 퀘스트 */
 canvas.scene{height:140px;border-radius:12px;border:2px solid var(--ink);cursor:default;image-rendering:pixelated}
 button.go{box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 62%,#000);margin-bottom:4px}
@@ -164,6 +175,9 @@ textarea{font:inherit;font-size:13px;width:100%;min-height:96px;border:1px solid
 @keyframes sheet{from{transform:translateY(110%)}}
 .sheet .card{background:var(--panel);border-radius:20px;padding:18px 16px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:10px;animation:sheet .45s cubic-bezier(.2,1.2,.3,1) both}
 .sheet small{color:var(--sub);font-size:12.5px}
+.sheet .card{max-height:calc(100vh - 40px);overflow-y:auto}
+.real{border-left:3px solid var(--accent);background:var(--bg);border-radius:0 8px 8px 0;padding:8px 10px;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.real p{margin:0} .real a{font-size:12px;color:var(--sub)}
 .sheet .card{border-top:7px solid var(--accent)} .sheet .card[data-tone=crisis]{border-top-color:var(--bad)} .sheet .card[data-tone=chance]{border-top-color:var(--good)}
 @keyframes emo{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -312,54 +326,132 @@ const EV = [
   {t:'결제기가 멈췄다', d:'고칠 때까지 손님 30% 감소, 수리비 50만 원', hall:.7, once:50, un:1},
   {t:'매장이 지저분하다는 글이 올라왔다', d:'평판 하락. 무인이라도 하루 한 번은 들러야 한다', rep:-.08, un:1},
 ];
-/* 달마다 가끔 나오는 선택. [버튼 이름, 결과 설명, 적용 함수(기록에 남길 문장을 돌려준다)] */
+/* 달마다 가끔 나오는 선택. 상황은 전부 실제로 보도된 사장들의 사연에서 가져왔다(src/stories.md). 게임 안의 금액과 확률은 가정이다.
+   a, b = [버튼 이름, 결과 설명, 적용 함수(기록에 남길 문장. 앞의 +, - 는 좋은 결과, 나쁜 결과), 운이 갈리면 1]
+   r = 실제 사연의 결말, f = 알아 둘 사실, s = [매체와 보도일, 주소] */
+const food = () => !IT.un && IT.lic!=='자유업';
+const pay = (S,v) => { S.cash-=v; S.cur.cost+=v; };
 const DL = [
-  {e:'🏢',k:'crisis',t:'건물주가 다음 달부터 월세를 5% 올리겠다고 한다', d:'환산보증금이 기준 안이면 법으로 연 5%까지만 올릴 수 있다. 5%는 그 한도다.',
-   a:['받아들인다','월세가 5% 오른 채로 계속 간다', S=>{ S.rentUp+=.05; return '월세 인상을 받아들였다'; }],
-   b:['주변 시세를 들고 협상한다','절반 확률로 동결, 아니면 그대로 5% 인상', S=>{ if(S.rnd()<.5) return '협상이 통했다. 월세가 동결됐다'; S.rentUp+=.05; return '협상이 통하지 않았다. 월세가 5% 올랐다'; }]},
-  {e:'💸',k:'fork',t:'직원이 급여를 올려 달라고 한다', need:S=>S.staff>0, d:'근처 가게가 더 준다고 한다.',
-   a:['월 20만 원 올려 준다','직원 한 명당 인건비가 계속 20만 원 는다', S=>{ S.wageUp+=20; return '직원 급여를 올렸다'; }],
-   b:['지금은 어렵다고 한다','이번 달 한 명이 그만두고 구인에 30만 원이 든다', S=>{ S.ev={out:1}; S.cash-=30; S.cur.cost+=30; return '직원이 그만뒀다. 한 달 동안 일손이 한 명분 모자랐다'; }]},
-  {e:'⭐',k:'crisis',t:'별점 1점 리뷰가 달렸다. 내용은 억울하다', d:'이물질이 나왔다는데 확인할 방법이 없다.',
-   a:['사과하고 환불한다','10만 원을 쓰고 평판은 조금만 떨어진다', S=>{ S.cash-=10; S.cur.cost+=10; S.rep-=.02; return '사과 댓글을 달고 환불했다'; }],
-   b:['사실이 아니라고 반박한다','캡처가 돌면 평판이 크게 떨어진다', S=>{ S.rep-=.09; return '반박 댓글이 동네 커뮤니티에 캡처돼 돌았다'; }]},
-  {e:'🏷️',k:'fork',t:'옆 가게가 가격을 10% 내렸다', need:()=>IT.el>0,
-   a:['따라서 내린다','가격이 8% 내려간 채로 간다. 손님은 지키지만 마진이 준다', S=>{ S.pp=Math.max(.85,S.pp-.08); return '가격을 따라 내렸다'; }],
-   b:['가격을 지킨다','이번 달 손님이 12% 준다', S=>{ S.ev={hall:.88,del:.88}; return '가격을 지켰다. 한 달 동안 손님이 줄었다'; }]},
-  {e:'📱',k:'fork',t:'배달앱 담당자가 광고 상품을 권한다', need:S=>IT.del>.03&&S.app, d:'상단 노출 한 달에 40만 원.',
-   a:['한 달 써 본다','40만 원을 내고 이번 달 배달 주문이 25% 는다', S=>{ S.cash-=40; S.cur.cost+=40; S.ev={del:1.25}; return '배달앱 광고를 한 달 썼다'; }],
-   b:['거절한다','달라지는 것은 없다', S=>'배달앱 광고를 거절했다']},
-  {e:'🤒',k:'crisis',t:'몸살이 났다', need:S=>!IT.un&&S.staff===0, d:'혼자 하는 가게라 대신 설 사람이 없다.',
-   a:['사흘 문을 닫는다','이번 달 매출이 10% 준다', S=>{ S.ev={hall:.9,del:.9}; return '사흘 쉬었다'; }],
-   b:['약 먹고 버틴다','실수가 늘어 평판이 떨어진다', S=>{ S.rep-=.06; return '아픈 채로 버텼다. 주문 실수가 늘었다'; }]},
-  // 아래는 판이 크게 흔들리는 선택. 네 번째 값이 1 이면 운이 갈린다. 결과 문장 앞의 +, - 는 좋은 결과, 나쁜 결과 표시다
-  {e:'🤝',k:'chance',t:'단골손님이 가게를 넘기라고 한다', need:S=>S.months.length>=4&&S.months[S.months.length-1].profit>100, d:S=>`권리금 ${won(offer(S))}을 부른다. 지금 장사가 되는 가게라서 나온 값이다.`,
-   a:['넘기고 손을 턴다','여기서 장사가 끝나고 결산한다', S=>{ S.sold=offer(S); S.endNow=true; return '+가게를 권리금 '+won(S.sold)+'에 넘겼다'; }],
-   b:['아직 더 키워 본다','달라지는 것은 없다', S=>'제안을 거절하고 장사를 이어 갔다']},
-  {e:'📞',k:'fork',t:'전 직장 팀장에게서 전화가 왔다', need:S=>!IT.un&&S.months.length>=3, d:'"자리 났는데 돌아올 생각 없어?" 연봉도 조금 올려 준다고 한다.',
-   a:['가게를 정리하고 돌아간다','여기서 장사가 끝나고 결산한다', S=>{ S.endNow=true; return '가게를 정리하고 회사로 돌아갔다'; }],
-   b:['이 길로 간다고 답한다','돌아갈 다리가 끊긴다', S=>{ S.rep+=.03; return '+거절했다. 마음을 정하니 손님 응대가 달라졌다'; }]},
-  {e:'🎥',k:'chance',t:'구독자 30만 먹방 유튜버가 협찬을 제안한다', need:()=>!IT.un&&IT.lic!=='자유업', d:'협찬비 50만 원. 영상이 터질지는 아무도 모른다.',
-   a:['50만 원을 내고 찍는다','터지면 이번 달 손님이 35% 늘고 평판이 오른다', S=>{ S.cash-=50; S.cur.cost+=50; if(S.rnd()<.55){ S.ev={hall:1.35,del:1.35}; S.rep+=.07; return '+영상이 터졌다. 한 달 내내 줄을 섰다'; } return '-조회수가 안 나왔다. 50만 원만 나갔다'; },1],
-   b:['거절한다','달라지는 것은 없다', S=>'협찬 제안을 거절했다']},
-  {e:'🏗️',k:'crisis',t:'건물이 팔렸다. 새 건물주가 월세를 15% 올리자고 한다', d:'환산보증금이 기준 안이라면 5%를 넘는 인상은 거절할 수 있다.',
-   a:['법대로 5%만 올리겠다고 한다','대부분 5%로 끝나지만 사이가 틀어질 수 있다', S=>{ S.rentUp+=.05; if(S.rnd()<.35){ S.cash-=100; S.cur.cost+=100; return '-5%로 막았지만 건물주가 누수 수리를 미뤘다. 내 돈 100만 원으로 고쳤다'; } return '+5% 인상으로 정리됐다'; },1],
-   b:['15%를 받아들인다','월세가 15% 오른 채로 계속 간다', S=>{ S.rentUp+=.15; return '-월세 15% 인상을 받아들였다'; }]},
-  {e:'🏪',k:'crisis',t:'바로 옆에 대형 프랜차이즈가 들어온다', need:()=>!IT.frOnly,
-   a:['오픈 날에 맞춰 할인 행사를 한다','행사비 80만 원으로 단골을 지킨다', S=>{ S.cash-=80; S.cur.cost+=80; S.comp+=1; return '맞불 행사로 단골을 지켰다. 그래도 경쟁점은 하나 늘었다'; }],
-   b:['지켜본다','돈은 안 들지만 손님을 크게 뺏길 수 있다', S=>{ S.comp+=1; if(S.rnd()<.6){ S.comp+=2; S.rep-=.04; return '-오픈 행사에 손님이 쏠렸다. 한동안 돌아오지 않았다'; } return '+생각보다 타격이 작았다'; },1]},
-  {e:'🚑',k:'crisis',t:'손님이 배탈이 났다며 보건소에 신고하겠다고 한다', need:()=>!IT.un&&IT.lic!=='자유업',
-   a:['사흘 닫고 전부 점검한다','60만 원이 들고 이번 달 매출이 10% 준다', S=>{ S.cash-=60; S.cur.cost+=60; S.ev={hall:.9,del:.9}; S.rep+=.02; return '문을 닫고 점검했다. 안내문을 본 손님들이 오히려 믿어 줬다'; }],
-   b:['우리 음식 탓이 아니라고 본다','대부분 넘어가지만 점검에서 걸리면 영업정지다', S=>{ if(S.rnd()<.3){ S.ev={hall:.5,del:.5}; S.rep-=.15; return '-위생 점검에서 지적받아 영업정지 15일을 받았다'; } return '+별일 없이 넘어갔다'; },1]},
-  {e:'⚖️',k:'crisis',t:'그만둔 직원이 주휴수당을 못 받았다며 노동청에 진정을 냈다', need:S=>S.staff>0&&S.months.length>=3,
-   a:['바로 계산해서 준다','150만 원이 나간다', S=>{ S.cash-=150; S.cur.cost+=150; return '밀린 수당 150만 원을 정산했다'; }],
-   b:['줄 게 없다고 버틴다','이기면 0원, 지면 두 배다', S=>{ if(S.rnd()<.6){ S.cash-=300; S.cur.cost+=300; S.rep-=.04; return '-근로감독에서 졌다. 300만 원을 물었다'; } return '+진정이 기각됐다'; },1]},
-  {e:'🍱',k:'chance',t:'근처 회사에서 100인분 단체 주문 문의가 왔다', need:()=>!IT.un&&IT.lic!=='자유업',
-   a:['선금을 받고 진행한다','절반은 다른 가게로 간다. 대신 떼일 일이 없다', S=>{ if(S.rnd()<.5){ S.cash+=90; S.cur.rev+=150; S.cur.cost+=60; return '+선금을 받고 100인분을 납품했다'; } return '선금 얘기에 다른 가게로 갔다'; },1],
-   b:['선금 없이 받는다','대부분 잘 끝나지만 당일 취소가 날 수 있다', S=>{ if(S.rnd()<.65){ S.cash+=90; S.cur.rev+=150; S.cur.cost+=60; return '+100인분을 납품했다'; } S.cash-=60; S.cur.cost+=60; return '-당일 아침에 취소됐다. 재료 60만 원어치를 버렸다'; },1]},
-  {e:'🌙',k:'crisis',t:'밤마다 매장이 동네 아지트가 됐다', need:()=>!!IT.un,
-   a:['출입 인증기와 야간 순찰을 단다','80만 원이 든다', S=>{ S.cash-=80; S.cur.cost+=80; S.rep+=.03; return '출입 인증을 달았다. 매장이 다시 깨끗해졌다'; }],
-   b:['그냥 둔다','기물이 망가지고 일반 손님이 끊길 수 있다', S=>{ if(S.rnd()<.6){ S.cash-=120; S.cur.cost+=120; S.rep-=.1; return '-기계가 파손됐고 동네에 소문이 났다'; } return '+며칠 뒤 잠잠해졌다'; },1]},
+  {e:'🍲',k:'crisis',t:'30인분 단체 예약 손님이 오지 않는다', need:food, d:'예약금 없이 받은 예약이다. 당일 오전에 확인했을 때도 온다고 했는데, 시간이 한참 지나서야 못 간다는 답이 왔다. 음식은 다 해 놨다.',
+   a:['버리고 예약자에게 끝까지 책임을 묻는다','재료값 50만 원이 그대로 손해다', S=>{ pay(S,50); return '음식을 버렸다. 예약자는 전화를 받지 않았다'; }],
+   b:['동네 주민에게 무료로 나눈다','손해는 같지만 가게 이름이 알려질 수 있다', S=>{ pay(S,50); S.rep+=.06; return '+무료로 나눴다. 동네 커뮤니티에 응원 글이 올라왔다'; }],
+   r:'개업한 지 얼마 안 된 삼계탕집 사장은 무료 나눔을 택했다. 주민들이 응원 글을 남기고 가게를 찾아와 리뷰가 늘었다. 배상을 받았는지는 전해지지 않았다.',
+   f:'다른 노쇼 사연에서 경찰은 노쇼를 직접 처벌할 법이 없어 민사로 가야 한다고 안내했다. 예약금을 받아 두는 것이 사실상 유일한 대비다.', s:['뉴시스 2025-09-12','https://www.newsis.com/view/NISX20250911_0003325257']},
+  {e:'🧾',k:'crisis',t:'머리카락이 나왔다던 손님이 19일 뒤에 환불을 요구한다', need:food, d:'리뷰가 달린 이틀 뒤 구청 위생 점검까지 받았다. 음식은 이미 다 먹었고 실물은 확인할 수 없다. 음식값은 3만 원이다.',
+   a:['3만 원을 환불하고 끝낸다','억울하지만 여기서 끝난다', S=>{ pay(S,3); return '환불하고 끝냈다'; }],
+   b:['시간이 지났다며 거절한다','대부분 넘어가지만 소송으로 번질 수 있다', S=>{ if(S.rnd()<.4){ pay(S,80); S.rep-=.03; return '-손님이 음식값과 위자료를 청구하는 소장을 보냈다. 대응하는 데 80만 원이 들었다'; } return '+더는 연락이 오지 않았다'; },1],
+   r:'배달 곱창전골집 사장은 환불을 거절했다. 손님은 음식값과 위자료 100만 원을 청구하는 민사 소장을 보냈다. 재판 결과는 전해지지 않았다.',
+   f:'이물질 리뷰 한 건이 구청 위생 점검과 민사 청구로 이어질 수 있다.', s:['서울신문 2026-04-15','https://m.seoul.co.kr/news/2026/04/15/20260415500004']},
+  {e:'🏃',k:'crisis',t:'또 계산하지 않고 나간 손님이 CCTV에 찍혔다', need:()=>food()&&IT.seatDef>0, d:'개업하고 벌써 여러 번째다. 신고해도 절반은 잡지 못했다. 선불로 바꿨더니 매출이 줄어서 그만뒀다.',
+   a:['CCTV를 경찰에 내고 기다린다','절반쯤은 잡혀서 돌려받는다', S=>{ if(S.rnd()<.5) return '+용의자가 잡혀 음식값을 돌려받았다'; pay(S,8); return '-끝내 잡지 못했다. 8만 원을 떼였다'; },1],
+   b:['가게 앞에 CCTV 얼굴을 붙인다','돌아와 갚을 수도, 내가 고소당할 수도 있다', S=>{ if(S.rnd()<.5){ S.rep+=.02; return '+사진을 본 당사자가 와서 갚고 갔다'; } pay(S,150); S.rep-=.03; return '-당사자가 명예훼손으로 고소했다. 합의에 150만 원이 들었다'; },1],
+   r:'4년 동안 무전취식을 10번 넘게 겪은 주점 사장은 얼굴 공개를 고민하며 조언을 구했다. 그동안 신고한 6건 가운데 3건만 용의자가 특정됐다.',
+   f:'무전취식은 보통 경범죄(벌금 10만 원 이하)로 다뤄진다. 얼굴을 공개하면 사실이어도 명예훼손이 될 수 있다.', s:['서울신문 2026-04-04','https://m.seoul.co.kr/news/society/accident/2026/04/04/20260404500015']},
+  {e:'🍚',k:'fork',t:'공깃밥은 추가하지 않고 "밥 조금만 더"라는 손님이 늘었다', need:()=>S.item==='korean'||S.item==='bunsik', d:'다른 집보다 밥을 넉넉히 담아 주는데도 그렇다. 공깃밥 추가는 1,000원이다.',
+   a:['추가 메뉴가 있다고 정중히 거절한다','원가는 지키지만 야박하다는 말이 나올 수 있다', S=>{ S.rep-=.02; return '정중히 거절했다. 몇몇은 서운해했다'; }],
+   b:['그냥 더 준다','이번 달 재료비가 조금 늘고 단골이 는다', S=>{ S.ev={cogs:.01}; S.rep+=.02; return '+더 담아 줬다. 단골이 조금 늘었다'; }],
+   r:'이 글에는 댓글이 120개쯤 달렸고 의견이 갈렸다. 거절하라는 쪽, 재방문을 보고 주라는 쪽, 값을 500원 올리고 스트레스받지 말라는 쪽이 있었다.',
+   s:['머니S 2025-02-24','https://www.sidae.com/article/2025022415384329122']},
+  {e:'📝',k:'crisis',t:'과장된 악성 후기가 상호와 전화번호까지 붙어 퍼지고 있다', need:food, d:'양이 적다고 불만을 품은 손님이 강매당했다는 글을 지도 앱과 커뮤니티에 올렸다. 환불해 주겠다고 했지만 받지 않고 글을 계속 올린다.',
+   a:['사과하고 잊히기를 기다린다','돈은 안 들지만 평판이 깎인다', S=>{ S.rep-=.07; return '-글은 한동안 검색 맨 위에 떠 있었다'; }],
+   b:['고소하고 손해배상을 청구한다','변호사비 200만 원. 이기면 배상을 받는다', S=>{ pay(S,200); if(S.rnd()<.6){ S.cash+=300; S.cur.cost-=300; S.rep+=.02; return '+법원이 허위 후기라고 인정했다. 배상금 300만 원을 받았다'; } S.rep-=.04; return '-재판이 길어졌다. 그사이 글은 그대로 남았다'; },1],
+   r:'한정식집 사장은 소송을 택했다. 손님은 형사에서 벌금 100만 원, 민사에서 배상 500만 원 판결을 받았고 둘 다 항소했다.',
+   f:'허위 사실을 적은 후기는 명예훼손이 될 수 있다. 법원은 CCTV, 계산 내역, 직원 진술을 근거로 삼았다.', s:['한국경제 2025-11-29','https://www.hankyung.com/article/202511292936i']},
+  {e:'👻',k:'crisis',t:'하루도 출근하지 않은 알바가 월급을 달라며 노동청을 꺼낸다', need:S=>S.staff>0, d:'면접 뒤 출근하기로 해 놓고 사정이 있다며 계속 미뤘다. 새 사람을 구하자 연락이 왔다.',
+   a:['번거로우니 30만 원 주고 끝낸다','억울하지만 여기서 끝난다', S=>{ pay(S,30); return '30만 원을 보내고 끝냈다'; }],
+   b:['일한 날이 없으니 주지 않는다','근로계약서를 안 써 뒀다면 내가 걸릴 수 있다', S=>{ if(S.rnd()<.3){ pay(S,100); return '-조사 과정에서 근로계약서를 주지 않은 것이 드러나 과태료 100만 원을 냈다'; } return '+진정은 받아들여지지 않았다'; },1],
+   r:'이 사연의 결말은 전해지지 않았다. 다른 사장들은 새로운 수법이라는 반응을 보였다.',
+   f:'단기 알바도 근로계약서를 써서 줘야 한다. 주지 않으면 500만 원 이하 과태료 대상이 될 수 있다.', s:['인사이트 2024-01-31','https://www.insight.co.kr/news/461005']},
+  {e:'🥡',k:'fork',t:'직원이 1인분만 계산하고 4인분을 싸 가는 것을 CCTV로 봤다', need:S=>S.staff>0&&food(), d:'일은 잘하는 직원이다. 그동안 회식도 보너스도 못 챙겨 줬다는 생각이 든다.',
+   a:['회식 한 번 한 셈 치고 모른 척한다','직원은 지키지만 또 생길 수 있다', S=>{ S.ev={cogs:.015}; return '-모른 척했다. 얼마 뒤 같은 일이 또 있었다'; }],
+   b:['CCTV를 보여 주고 직접 말한다','고쳐질 수도, 그 자리에서 그만둘 수도 있다', S=>{ if(S.rnd()<.5){ S.ev={out:1}; pay(S,30); return '-직원이 그날로 그만뒀다. 한 달 동안 일손이 모자랐다'; } return '+직원이 사과했고 다시는 그런 일이 없었다'; },1],
+   r:'순댓국집 사장은 처음에는 남편과 상의해 말하지 않고 넘어갔다. 얼마 뒤 같은 일이 또 생겼다.',
+   s:['세계일보 2024-02-07','https://www.segye.com/newsView/20240207506513']},
+  {e:'💬',k:'crisis',t:'알바들이 아침에 메신저로 한꺼번에 그만두겠다고 한다', need:S=>S.staff>0, d:'휴게시간과 식사 문제로 쌓인 불만이 어젯밤 터졌다. 일주일만 더 나와 달라고 했지만 거절당했다.',
+   a:['손해를 감수하고 새 사람을 구한다','이번 달 일손이 비고 구인에 30만 원이 든다', S=>{ S.ev={out:S.staff}; pay(S,30); return '새 사람을 구할 때까지 혼자 버텼다'; }],
+   b:['무단 퇴사 손해를 배상하라고 소송한다','변호사비 150만 원. 인정되는 돈은 작을 수 있다', S=>{ S.ev={out:S.staff}; pay(S,180); S.cash+=40; S.cur.cost-=40; return '-법원은 계약 위반은 맞다면서도 40만 원만 인정했다. 휴게시간을 주지 않은 점이 깎였다'; }],
+   r:'알바 3명이 한꺼번에 그만둬 15일을 쉰 식당 사장은 5,300만 원을 청구했지만, 법원이 인정한 휴업 손해는 200만 원이었다.',
+   f:'당일 퇴사는 배상 책임이 생길 수 있지만 인정액은 작다. 사장이 휴게시간과 식사를 제대로 주지 않았으면 더 깎인다.', s:['한국경제 2026-02-22','https://v.daum.net/v/20260222060245256']},
+  {e:'⏰',k:'crisis',t:'새로 뽑은 직원이 사흘 내내 지각하고 그릇을 깬다', need:S=>S.staff>0, d:'다른 직원들도 불만이다. 일주일은 지켜보기로 했는데 벌써 한계다.',
+   a:['오늘 말로 내보낸다','바로 끝나지만 절차를 어기면 크게 물 수 있다', S=>{ S.ev={out:1}; if(S.rnd()<.35){ pay(S,1500); return '-직원이 부당해고 소송을 냈다. 서면으로 통지하지 않았다는 이유로 졌고 1,500만 원을 물었다'; } return '+직원은 별말 없이 나갔다'; },1],
+   b:['서면으로 경고하고 정한 기간을 채운다','한 달이 힘들지만 탈이 없다', S=>{ S.ev={hall:.93,del:.93}; S.rep-=.02; return '경고장을 주고 기간을 채운 뒤 서면으로 통지했다. 그 한 달은 가게가 어수선했다'; }],
+   r:'사흘째에 말로 해고한 식당은 소송에서 졌다. 법원은 해고 사유와 시기를 서면으로 알리지 않았다는 이유만으로 무효라고 봤고, 배상액은 4,900만 원이었다. 식당은 폐업했다.',
+   f:'해고는 사유와 시기를 서면으로 통지해야 한다(근로기준법 제27조). 어기면 사유가 정당해도 무효가 될 수 있다.', s:['한국경제 2026-02-08','https://www.hankyung.com/article/202602070920i']},
+  {e:'📄',k:'fork',t:'그만두는 직원이 실업급여를 받게 서류를 맞춰 달라고 한다', need:S=>S.staff>0&&S.months.length>=4, d:'오래 일한 직원이고 사정도 딱하다. 다만 스스로 그만두는 것이라 받을 요건은 안 된다.',
+   a:['그동안 고생했으니 들어준다','대부분 넘어가지만 적발되면 사장도 문다', S=>{ if(S.rnd()<.45){ pay(S,410); return '-노동청이 부정수급을 적발했다. 사장에게도 410만 원이 나왔다'; } return '아무 일 없이 지나갔다'; },1],
+   b:['안 된다고 거절한다','직원은 서운해하지만 탈이 없다', S=>'+거절했다. 직원은 서운해하며 떠났다'],
+   r:'2년 넘게 일한 직원의 부탁을 들어준 주점 사장은 부정수급이 적발돼 410만 원을 물었다. 직원에게 돌려받으려 소송했지만 법원은 사장 몫은 사장이 져야 한다고 했다.',
+   f:'실업급여 부정수급은 사업주도 연대 책임을 진다(고용보험법 제62조).', s:['한국경제 2026-06-06','https://www.hankyung.com/article/202605256557i']},
+  {e:'📹',k:'crisis',t:'오후를 맡긴 직원이 현금을 주머니에 넣는 것이 CCTV에 찍혔다', need:S=>S.staff>0&&!IT.un, d:'새벽부터 일하고 오후 영업은 직원에게 맡겨 왔다. 영업시간보다 일찍 문을 닫은 날도 있었다.',
+   a:['후임을 구할 때까지 모른 척하고 쓴다','당장은 가게가 돌아가지만 돈이 계속 샌다', S=>{ S.ev={cogs:.02}; if(S.rnd()<.6){ S.ev={cogs:.02,out:1}; return '-눈치챈 직원이 다음 날부터 나오지 않았다'; } return '-후임을 구할 때까지 돈이 계속 샜다'; },1],
+   b:['증거를 모아 내보내고 신고한다','한 달 동안 일손이 빈다', S=>{ S.ev={out:1}; pay(S,30); return '석 달 치 CCTV를 정리해 신고했다. 새 사람을 구할 때까지 오후도 직접 지켰다'; }],
+   r:'떡집 사장은 후임을 구할 때까지만 나와 달라고 했지만 직원은 다음 날부터 나오지 않았다. 다른 직원은 석 달 치 CCTV를 정리해 신고했다. 사장은 결국 가게를 내놓았다.',
+   s:['머니투데이 2026-08-22','https://www.mt.co.kr/article/2026082210554236434']},
+  {e:'🏢',k:'crisis',t:'건물주가 월세를 40% 올려 달라고 통보했다', d:'거절하면 재계약이 불편해질 것 같다. 이 자리에서 쌓은 단골을 버리기도 어렵다.',
+   a:['장사를 지키려고 받아들인다','월세가 40% 오른 채로 계속 간다', S=>{ S.rentUp+=.4; return '-인상을 받아들였다. 매달 고정 지출이 크게 늘었다'; }],
+   b:['5%까지만 올릴 수 있다고 거절한다','법은 내 편이지만 건물주가 괴롭힐 수 있다', S=>{ S.rentUp+=.05; if(S.rnd()<.4){ S.ev={hall:.8}; return '-5%로 막았지만 건물주가 가게 입구 앞을 막아 한 달 동안 손님이 줄었다'; } return '+5% 인상으로 정리됐다'; },1],
+   r:'월세를 250만 원에서 350만 원으로 올려 달라는 요구를 거절한 카페 사장은, 건물주가 출입구 앞에 주차 부스를 세워 통행을 막자 경찰에 진정을 냈다. 최종 결과는 전해지지 않았다.',
+   f:'환산보증금이 기준 안이면 건물주가 일방적으로 올릴 수 있는 폭은 5%다. 그 이상은 합의가 있어야 한다.', s:['인사이트 2023-01-27','https://www.insight.co.kr/news/427571']},
+  {e:'🚪',k:'fork',t:'석 달째 적자다. 계약 만료가 다가오는데 가게를 넘겨받을 사람이 없다', need:S=>S.months.length>=4&&S.months.slice(-3).every(m=>m.profit<0), d:'지금 접으면 권리금은커녕 원상복구 철거비까지 내 돈으로 내야 한다. 폐업하면 정책대출을 한꺼번에 갚으라고 할 수도 있다.',
+   a:['적자를 안고 인수자를 기다린다','달라지는 것은 없다. 장사는 계속된다', S=>'버티기로 했다'],
+   b:['철거비를 물고 지금 접는다','여기서 장사가 끝나고 결산한다', S=>{ S.endNow=true; return '가게를 정리하기로 했다'; }],
+   r:'같은 처지의 카페 사장은 철거비 1,000만 원 이상을 물고 폐업을 택했다. 다른 사장은 폐업하면 코로나 대출 3,000만 원을 한 번에 갚아야 해서 접지도 못한다고 했다.',
+   f:'원상복구 철거비는 평당 최소 30만 원, 평균 50만 원 선으로 보도됐다. 폐업 때는 새출발기금 같은 채무조정 제도를 알아볼 수 있다.', s:['데일리안 2026-07-30','https://www.dailian.co.kr/news/view/1672798/']},
+  {e:'📦',k:'crisis',t:'본사에서만 사야 하는 재료 값이 1년 새 30% 올랐다', need:S=>S.brand==='fr'&&!IT.frOnly, d:'일부 품목은 시중 가격의 두 배가 넘는다. 매출은 늘었는데 남는 돈은 줄었다.',
+   a:['일부 재료를 시중에서 따로 산다','재료비를 아끼지만 걸리면 위약금이다', S=>{ if(S.rnd()<.4){ pay(S,500); return '-본사 점검에서 걸렸다. 위약금 500만 원을 냈다'; } S.cogsUp-=.02; return '+재료비가 조금 내려갔다'; },1],
+   b:['본사 공급가를 그대로 받는다','재료비율이 4%p 오른 채로 계속 간다', S=>{ S.cogsUp+=.04; return '-본사 값을 그대로 받았다. 팔수록 남는 돈이 줄었다'; }],
+   r:'김밥 가맹점주는 매출이 전년의 두 배가 됐는데도 800만 원 손해를 봤다고 했다. 본사를 상대로 계약 해지 소송을 냈고 결과는 전해지지 않았다.',
+   f:'2024년 7월부터 본사는 필수품목과 차액가맹금을 공개해야 한다. 계약 전에 정보공개서에서 확인한다.', s:['스포츠경향 2026-05-15','https://sports.khan.co.kr/article/202605152039003']},
+  {e:'🗺️',k:'crisis',t:'150m 앞에 같은 브랜드 매장이 또 들어온다는 소문이 돈다', need:S=>S.brand==='fr', d:'계약할 때 일정 거리는 보호받는다고 이해했다. 본사는 거리가 아니라 지도에 표시한 영업지역으로 판단한다고 한다.',
+   a:['본사에 정식으로 문제를 제기한다','막을 수도 있지만 본사 눈 밖에 날 수 있다', S=>{ if(S.rnd()<.5) return '+본사가 출점을 보류했다'; S.comp+=2; S.rep-=.02; return '-출점은 그대로 진행됐고 본사와 사이만 나빠졌다'; },1],
+   b:['다투는 동안 매출이 빠질까 봐 지켜본다','같은 브랜드 경쟁점이 생긴다', S=>{ S.comp+=2; return '-같은 간판이 150m 앞에 걸렸다'; }],
+   r:'저가 커피 가맹점주는 문제 제기를 검토했지만 나서기 어렵다고 했다. 창업비 1억 7,000만 원 가운데 대출이 1억 3,000만 원 남아 있었다.',
+   f:'영업지역은 몇 m가 아니라 가맹계약서에 붙은 지도로 정해진다. 계약 전에 지도와 예외 조항을 확인한다.', s:['EBN 2026-05-13','https://v.daum.net/v/YxVcFigRHH']},
+  {e:'📱',k:'fork',t:'배달로 1,900만 원어치를 팔았는데 통장에는 1,164만 원이 들어왔다', need:S=>IT.del>.03&&S.app, d:'수수료, 배달비, 광고비로 40% 가까이 빠졌다. 여기서 재료비와 월세를 내야 한다.',
+   a:['매출이 나오는 배달을 계속 끌고 간다','달라지는 것은 없다', S=>'배달을 계속하기로 했다'],
+   b:['배달앱을 내리고 홀과 포장으로 돌린다','배달 매출이 사라지고 홀 손님이 조금 는다', S=>{ S.app=false; return '배달앱을 내렸다. 주문 수는 줄고 건당 남는 돈은 늘었다'; }],
+   r:'정산 내역을 공개한 21년 차 사장의 결정은 전해지지 않았다. 같은 글에 다른 사장은 배달 중심 운영을 접고 홀 장사로 바꿨다고 썼다.',
+   f:'상생요금제로 중개 수수료는 매출 구간별 2.0~7.8%가 됐지만 배달비가 따로 붙는다.', s:['헤럴드경제 2025-12-03','https://v.daum.net/v/20251203192248766']},
+  {e:'🔕',k:'fork',t:'홀이 꽉 찼는데 배달 주문이 계속 울린다', need:S=>IT.del>.03&&S.app&&IT.seatDef>0, d:'배달 한 건에서 수수료와 배달비, 원가를 빼면 1,000원쯤 남는다.',
+   a:['바빠도 배달을 다 받는다','배달 매출은 늘지만 홀 서비스가 밀린다', S=>{ S.ev={del:1.1}; S.rep-=.03; return '배달을 다 받았다. 홀 손님이 오래 기다렸다'; }],
+   b:['붐빌 때는 배달앱을 꺼 둔다','배달이 줄고 홀에 집중한다', S=>{ S.ev={del:.8,hall:1.05}; S.rep+=.01; return '+붐빌 때는 앱을 껐다. 홀 손님 응대가 나아졌다'; }],
+   r:'이 치킨집 사장은 붐빌 때 앱을 끄는 쪽을 택했다. 2만 2,000원짜리 주문에서 이것저것 빼면 1,000원쯤 남는다고 했다.',
+   s:['일간스포츠 2024-07-23','https://isplus.com/article/view/isp202407220193']},
+  {e:'✂️',k:'fork',t:'쿠폰을 받으려고 같은 도시락을 한 개씩 나눠 주문하는 손님이 있다', need:S=>IT.del>.03&&S.app, d:'주문이 쪼개질 때마다 수수료와 배달비가 건마다 붙는다.',
+   a:['손해를 감수하고 말없이 보낸다','몇만 원 손해로 끝난다', S=>{ pay(S,3); return '말없이 보냈다'; }],
+   b:['묶어서 시켜 달라는 쪽지를 넣는다','알아줄 수도, 쪽지가 퍼질 수도 있다', S=>{ if(S.rnd()<.6){ S.rep-=.07; return '-손님이 쪽지를 커뮤니티에 올렸다. 다시는 안 시킨다는 댓글이 달렸다'; } return '+다음부터는 묶어서 주문이 들어왔다'; },1],
+   r:'고기 도시락집 사장은 쪽지를 넣었고, 손님이 그 쪽지를 커뮤니티에 올렸다. 댓글은 대부분 손님 편이었다.',
+   s:['인사이트 2025-10-31','https://www.insight.co.kr/news/526864']},
+  {e:'🕵️',k:'crisis',t:'3주 일하고 그만둔 알바가 130m 옆에 같은 종류의 가게를 열었다', need:S=>S.staff>0, d:'6개월은 일하겠다던 사람이다. 법으로 막기는 어렵다고 한다.',
+   a:['좋게 넘기고 내 장사에 집중한다','경쟁점이 하나 는다', S=>{ S.comp+=1; return '좋게 넘겼다. 손님이 조금 나뉘었다'; }],
+   b:['사장 커뮤니티에 사정을 알린다','응원을 받을 수도, 싸움이 커질 수도 있다', S=>{ S.comp+=1; if(S.rnd()<.5){ S.rep+=.03; return '+글을 본 동네 손님들이 일부러 찾아왔다'; } S.rep-=.04; return '-상대가 가게로 찾아와 다퉜다. 동네에 좋지 않은 소문이 났다'; },1],
+   r:'개점 두 달째였던 샐러드 가게 사장은 글을 올렸고, 내려 달라는 요청을 거절하자 상대가 가게로 찾아왔다. 변호사는 법으로 막기 어렵다고 봤다.',
+   s:['서울신문 2024-10-30','https://m.seoul.co.kr/news/2024/10/30/20241030500006']},
+  {e:'🥤',k:'crisis',t:'100m 앞에 저가 커피 프랜차이즈가 들어왔다', need:()=>S.item==='cafe'||S.item==='ucafe'||S.item==='bakery', d:'단골이 남아 주기를 바라지만 가격 차이가 크다.',
+   a:['가격을 지키고 단골로 버틴다','경쟁점 셋이 생긴 만큼 손님이 준다', S=>{ S.comp+=3; return '-가격을 지켰다. 음료 손님이 눈에 띄게 줄었다'; }],
+   b:['가격을 내려 맞선다','가격이 12% 내려가고 손님은 덜 빠진다', S=>{ S.pp=Math.max(.85,S.pp-.12); S.comp+=1; return '가격을 내렸다. 손님은 지켰지만 남는 돈이 줄었다'; }],
+   r:'개인 카페 사장은 저가 커피가 들어선 지 다섯 달 만에 음료 매출이 절반이 됐다며 폐업을 고민한다고 했다.',
+   f:'최근 10년 새 새로 생긴 카페는 45% 늘었고 폐업한 카페는 181% 늘었다. 카페의 평균 존속 기간은 3년 2개월로 보도됐다.', s:['아이뉴스24 2024-01-13','https://v.daum.net/v/20240113050037530']},
+  {e:'🚬',k:'crisis',t:'한 사람이 사흘째 매장에서 담배를 피우고 어질러 놓고 간다', need:()=>!!IT.un, d:'안내문도 뜯어 갔다. 치우는 데만 세 시간이 걸렸다. 무슨 죄가 되는지도 모르겠다.',
+   a:['CCTV를 들고 경찰에 신고한다','번거롭지만 끊어 낼 수 있다', S=>{ S.rep+=.02; return '+신고했다. 그 사람은 다시 오지 않았다'; }],
+   b:['연락처를 붙여 두고 기다린다','그냥 끝날 수도, 또 올 수도 있다', S=>{ if(S.rnd()<.6){ pay(S,60); S.rep-=.06; return '-또 왔다. 기계가 망가졌고 손님들이 발길을 끊었다'; } return '더는 오지 않았다'; },1],
+   r:'이 무인 매장 사장은 어떤 죄에 해당하는지 몰라 신고하지 못하고 연락처만 남겼다.',
+   f:'물건이 부서지지 않아도 못 쓰게 더럽혔다면 재물손괴죄가 될 수 있다고 변호사는 설명했다.', s:['파이낸셜뉴스 2026-08-27','https://www.fnnews.com/news/202608270939416652']},
+  {e:'🧒',k:'fork',t:'초등학생들이 계산하지 않고 과자를 먹고 간 것이 CCTV에 찍혔다', need:()=>!!IT.un, d:'부모에게 연락했지만 배상 금액을 두고 말이 통하지 않는다.',
+   a:['부모와 계속 이야기하거나 경찰에 맡긴다','몇만 원 손해로 끝난다', S=>{ pay(S,3); return '경찰 절차에 맡겼다'; }],
+   b:['사진을 가리고 경고문을 붙인다','도둑이 줄 수도, 내가 비난받을 수도 있다', S=>{ if(S.rnd()<.5){ S.rep-=.08; return '-아이를 낙인찍었다는 글이 동네에 돌았다'; } S.rep+=.02; return '+그 뒤로 계산하지 않고 나가는 일이 줄었다'; },1],
+   r:'이 점주는 모자이크한 사진과 학년을 적은 경고문을 붙였다. 지나친 낙인이라는 비판과 오죽했으면 그랬겠냐는 옹호가 맞섰다. 피해액은 2만 8,200원이었다.',
+   f:'사실을 알린 것이어도 명예훼손이 될 수 있다.', s:['YTN 2023-05-10','https://www.ytn.co.kr/_ln/0103_202305100942229198']},
+  {e:'💳',k:'crisis',t:'이번 달 월세와 재료값을 낼 돈이 모자란다', need:S=>S.months.length>=3&&S.cash<300, d:'운영자금이 바닥났다. 카드 대출을 받으면 당장은 넘길 수 있다.',
+   a:['카드 대출 500만 원으로 메운다','통장은 숨통이 트이지만 빚이 는다', S=>{ S.cash+=500; S.loan+=500; return '-카드 대출로 이번 달을 넘겼다. 갚을 돈이 500만 원 늘었다'; }],
+   b:['더 빌리지 않고 가게를 내놓는다','여기서 장사가 끝나고 결산한다', S=>{ S.endNow=true; return '가게를 내놓았다'; }],
+   r:'개업 여섯 달 만에 운영자금이 바닥난 고깃집 사장은 신용대출, 카드 대출, 지인에게 빌린 돈으로 11년을 끌었다. 빚이 1억 원쯤 됐을 때 가게를 내놓고 개인회생을 밟았다.',
+   f:'폐업한 사업자의 68.5%는 폐업 당시 빚이 있었고 평균 8,531만 원이었다(중기부 조사).', s:['노컷뉴스 2026-07-13','https://nocutnews.co.kr/news/6546819']},
+  {e:'😮‍💨',k:'fork',t:'쉬는 날 없이 석 달째다. 몸이 예전 같지 않다', need:S=>!IT.un&&!S.off&&S.months.length>=3, d:'하루 쉬면 그만큼 매출이 빈다. 그래도 이대로는 오래 못 할 것 같다.',
+   a:['매출을 지키려고 계속 연다','매출은 그대로지만 몸이 따라 주지 않는다', S=>{ S.rep-=.05; return '-쉬지 않고 열었다. 실수가 늘고 손님 응대가 거칠어졌다'; }],
+   b:['주 1회 정기 휴무를 둔다','쉬는 날만큼 매출이 준다', S=>{ S.off=1; S.rep+=.02; return '+정기 휴무를 뒀다. 쉬고 나니 가게가 다시 보였다'; }],
+   r:'17년 동안 주 7일 문을 연 치킨집 사장은 끝내 쉬지 못했다. 같은 기사의 꽈배기 가게 사장은 휴가를 다녀온 뒤 쉬어야 오래 한다고 느껴 정기 휴무를 두기로 했다.',
+   f:'외식업 사장이 스스로 쉬는 날은 한 해 평균 1.3일로 조사됐다.', s:['헤럴드경제 2026-01-16','https://www.heraldk.com/article/2026011619160007210']},
 ];
 const offer = S => Math.round(Math.max(500, S.months.slice(-3).reduce((a,m)=>a+m.profit,0)/Math.min(3,S.months.length)*10)/100)*100;   // 권리금 제안: 최근 석 달 평균 이익의 10배(가정)
 const TONE={crisis:'위기',chance:'기회',fork:'갈림길'};
@@ -367,7 +459,7 @@ const TONE={crisis:'위기',chance:'기회',fork:'갈림길'};
 function stack(seg, fmt){ seg=seg.filter(x=>x[1]>0); const tot=seg.reduce((a,x)=>a+x[1],0)||1;
   return `<div class="stack">${seg.map(x=>`<i style="flex:${x[1]};background:var(${x[2]})"></i>`).join('')}</div><ul class="lg">${seg.map(x=>`<li><i style="background:var(${x[2]})"></i>${x[0]} <b>${fmt(x[1],tot)}</b></li>`).join('')}</ul>`; }
 function showAsk(){ const d=S.ask, dd=typeof d.d==='function'?d.d(S):d.d; $('askc').dataset.tone=d.k||'fork'; $('aske').className='emo'; $('aske').textContent=d.e||'❓';
-  $('askm').textContent=S.askM+'월 · '+TONE[d.k||'fork']; $('askt').textContent=d.t; $('askd').textContent=dd||''; $('askd').hidden=!dd;
+  $('askm').textContent=S.askM+'월 · '+TONE[d.k||'fork']+' · 실제 사연'; $('askt').textContent=d.t; $('askd').textContent=dd||''; $('askd').hidden=!dd;
   $('askb').innerHTML=['a','b'].map(k=>`<button data-o="${k}"><b>${d[k][0]}</b><span>${d[k][1]}</span></button>`).join(''); $('sheet').hidden=false; }
 const SHARE='https://carrotdaddy23-ui.github.io/first-store-sim/';
 let CH=null;   // 친구가 보낸 도전장: {area,item,no,score}
@@ -398,14 +490,21 @@ function confetti(n){ if(RM) return; const c=$('fx'), g=c.getContext('2d'), d=de
     if(t<2.2) requestAnimationFrame(f); else c.hidden=true; })(t0); }
 
 /* ---------- 게임 요소: 레벨, 퀘스트, 가게 앞 풍경. 손익 계산에는 영향을 주지 않는다 ---------- */
-const LVX=[0,300,900,2000,4000,7000,11000,16000,22000,30000];      // 누적 매출(만원)이 경험치다
+const LVX=[0,400,1200,2500,4500,7500,11500,16500,23000,32000];      // 경험치: 버틴 달 100, 흑자 달 +100, 퀘스트 150, 선택 50. 판이 끝나도 이어진다
+// 내 캐릭터. 레벨이 오르면 모습이 바뀐다(진화). 브라우저에 저장돼 다음 판에 이어 자란다
+const STG=[1,1,2,2,3,3,4,4,5,6], STN=['','퇴사 전 회사원','초보 사장','동네 사장','골목 대장','장사 달인','장사의 신'];
+let CHAR={name:'',hair:0,style:0,shirt:1,xp:0,runs:0};
+try{ Object.assign(CHAR, JSON.parse(localStorage.getItem('sim-char')||'{}')); }catch(e){}
+const saveChar=()=>{ try{ localStorage.setItem('sim-char',JSON.stringify(CHAR)); }catch(e){} };
 const LVN=['초보 사장','새내기 사장','동네 사장','단골 부자','골목 대장','상권 유망주','상권 터줏대감','장사 고수','장사 달인','장사의 신'];
 const QUESTS=[['q1','첫 손님을 받는다'],['q2','본전 넘는 하루를 만든다'],['q3','평판 90점을 만든다'],['q4','첫 흑자 달을 낸다'],['q5','석 달 연속 흑자를 낸다'],['q6','1년을 버틴다']];
 const lvOf = xp => LVX.filter(v=>xp>=v).length;
-console.assert(lvOf(0)===1 && lvOf(300)===2 && lvOf(1e9)===10, '레벨 점검 실패');
+console.assert(lvOf(0)===1 && lvOf(400)===2 && lvOf(1e9)===10 && STG.length===LVX.length && STG[9]===STN.length-1, '레벨 점검 실패');
+const stageOf=()=>STG[lvOf(CHAR.xp)-1];
 let scene=[], pops=[], lvUpT=-1e9, closedToday=false;
-function gain(x){ S.xp+=x; const l=lvOf(S.xp); if(l>S.lv){ S.lv=l; lvUpT=performance.now(); pops.push({t:0,v:'LEVEL UP!',k:2}); } }
-function quest(id){ if(S.q[id]) return; S.q[id]=1; pops.push({t:0,v:'퀘스트 완료!',k:1}); gain(100); paintQuest(); }
+function gain(x){ S.xp+=x; CHAR.xp+=x; const l=lvOf(CHAR.xp); if(l>S.lv){ const ev=STG[l-1]>STG[S.lv-1]; S.lv=l; lvUpT=performance.now(); pops.push({t:0,v:ev?'진화!':'LEVEL UP!',k:2});
+  if(ev){ toast('<b>진화: '+STN[STG[l-1]]+'</b>'+(CHAR.name||'내 캐릭터')+'의 모습이 달라졌다', 3000); confetti(50); } } }
+function quest(id){ if(S.q[id]) return; S.q[id]=1; pops.push({t:0,v:'퀘스트 완료!',k:1}); gain(150); paintQuest(); }
 function paintQuest(){ const u=$('quest'); if(u) u.innerHTML=QUESTS.map(([id,t])=>`<li class="${S.q[id]?'done':''}">${t}</li>`).join(''); }
 const SHIRT=['#e24a4a','#3f8fe0','#4fb06a','#f2a900','#9a6be0','#ef7fb0'], HAIR=['#3b2f2f','#6b4423','#c98a2b','#22324d'];
 function spawn(r){ if(scene.length>14) return;
@@ -413,6 +512,28 @@ function spawn(r){ if(scene.length>14) return;
   for(let i=0;i<Math.min(2,r.del/6);i++) scene.push({x:null, d:Math.random()<.5?1:-1, v:120, r:1, c:'#e24a4a', h:'#22324d', ph:0});
   if(pops.length<3) pops.push({t:0, v:'+'+Math.round(r.rev)+'만', k:0}); }
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
+// 내 캐릭터 그리기. x,y 는 발바닥 가운데, k 는 배율. stage 에 따라 넥타이, 앞치마, 두건, 조리모, 망토, 왕관이 붙는다
+function drawChar(g,x,y,k,o){ const st=o.stage, ph=o.ph||0, sil=o.sil; g.save(); g.translate(Math.round(x),Math.round(y-Math.abs(Math.sin(ph))*2*k)); g.scale(k*(o.dir||1),k);
+  const F=(c,a,b,w,h)=>{ g.fillStyle=sil?'#2a3550':c; g.fillRect(a,b,w,h); };
+  if(st>=5) F('#c2332f',-8,-13,16,11);
+  if(st===6&&!sil){ g.fillStyle='rgba(255,216,74,.4)'; g.beginPath(); g.arc(0,-19,15,0,7); g.fill(); }
+  const step=Math.sin(ph)>0; F('#3b2f2f',-4,-4,3,step?4:3); F('#3b2f2f',1,-4,3,step?3:4);
+  F(st===1?'#f4f4f4':SHIRT[CHAR.shirt],-5,-12,10,8);
+  if(st===1){ F('#c2332f',-1,-12,2,6); F('#3f8fe0',2,-9,3,3); } else F('#fff',-3,-11,6,7);
+  if(st>=4) F('#ffd84a',2,-11,2,2);
+  F('#ffd9b3',-7,-25,14,13);
+  const hc=HAIR[CHAR.hair]; F(hc,-7,-27,14,5); F(hc,-7,-22,3,5); if(CHAR.style===1){ F(hc,-8,-22,2,11); F(hc,6,-22,2,11); } if(CHAR.style===2) F(hc,-10,-25,4,4);
+  if(st===3){ F('#e24a4a',-7,-27,14,3); F('#e24a4a',-10,-26,3,2); }
+  if(st===4||st===5){ F('#fff',-6,-34,12,8); F('#fff',-7,-28,14,3); }
+  if(st===6){ F('#ffd84a',-6,-30,12,4); F('#ffd84a',-6,-33,2,3); F('#ffd84a',-1,-34,2,4); F('#ffd84a',4,-33,2,3); }
+  if(!sil){ F('#2b2b2b',0,-19,2,3); F('#2b2b2b',4,-19,2,3);
+    if(o.mood==='sad'){ F('#2b2b2b',-1,-21,3,1); F('#2b2b2b',4,-21,3,1); F('#6fb8ff',7,-24,2,3); F('#2b2b2b',2,-14,3,1); }
+    else { F('#f29a9a',5,-16,2,2); F('#2b2b2b',1,-14,4,1); if(o.mood==='happy') F('#2b2b2b',2,-13,2,1); } }
+  g.restore(); }
+function paintChars(){ document.querySelectorAll('canvas.ch').forEach(c => { const k=+c.dataset.k, d=devicePixelRatio||1, w=24*k, h=38*k; c.style.width=w+'px'; c.style.height=h+'px'; c.width=w*d; c.height=h*d;
+  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood}); }); }
+const chv=(st,k,mood,sil)=>`<canvas class="ch" data-st="${st}" data-k="${k}" data-mood="${mood||''}" data-sil="${sil?1:0}" aria-hidden="true"></canvas>`;
+const evoStrip=()=>`<div class="evo">${[1,2,3,4,5,6].map(i=>`<div class="${i===stageOf()?'now':''}">${chv(i,1,'',i>stageOf())}${i>stageOf()?'???':STN[i]}</div>`).join('')}</div>`;
 // 큰 머리 두 등신 캐릭터. y 는 발바닥
 function guy(g,x,y,shirt,hair,ph,dir,apron){ x=Math.round(x); y=Math.round(y-Math.abs(Math.sin(ph))*2); const st=Math.sin(ph)>0;
   g.fillStyle='#3b2f2f'; g.fillRect(x-4,y-4,3,st?4:3); g.fillRect(x+1,y-4,3,st?3:4);
@@ -450,9 +571,9 @@ function drawScene(dt){ const c=$('scene'); if(!c) return; const g=c.getContext(
   scene=scene.filter(o => o.r ? o.x>-30&&o.x<w+30 : (o.d>0?o.x<mx-2:o.x>mx+2));
   // 사장(무인이면 없다)과 레벨 이름표
   const ox=IT.un?mx:mx+sw/2+16, oy=IT.un?sy0-10:gy-34, lu=clamp((now-lvUpT)/1300,0,1);
-  if(!IT.un) guy(g,ox,gy,'#3f8fe0','#3b2f2f',open?now/260:0,-1,1);
+  drawChar(g, mx+sw/2+16, gy, 1, {stage:STG[S.lv-1], ph:open?now/260:0, dir:-1, mood:S.cash<0?'sad':S.cur.rev>S.cur.cost?'happy':''});
   if(lu<1 && !RM){ g.strokeStyle='#ffd84a'; g.lineWidth=3; g.globalAlpha=1-lu; g.beginPath(); g.arc(ox,IT.un?gy-30:gy-14,10+lu*46,0,7); g.stroke(); g.globalAlpha=1; }
-  g.font='400 11px Jua, sans-serif'; const tag='Lv.'+S.lv+' '+LVN[S.lv-1], tw=g.measureText(tag).width+10, tx=clamp(ox,tw/2+3,w-tw/2-3);
+  g.font='400 11px Jua, sans-serif'; const tag=(CHAR.name||'나')+' Lv.'+S.lv, tw=g.measureText(tag).width+10, tx=clamp(ox,tw/2+3,w-tw/2-3);
   g.fillStyle='rgba(23,36,58,.82)'; g.fillRect(tx-tw/2,oy-9,tw,16); g.fillStyle='#fff'; g.fillText(tag,tx,oy);
   // 튀어 오르는 숫자
   pops.forEach((q,i) => { q.t+=dt/(q.k?1700:1100); const k=Math.min(1,q.t*5), sc=RM?1:back(k), y=(q.k?sy0-22:sy0-12)-ease(Math.min(1,q.t))*(q.k?16:24), x=mx+(q.k?0:((i%3)-1)*44);
@@ -543,7 +664,7 @@ function simDay(S, s, r){
   const room=IT.turn?S.seats*IT.turn:1e9, full=Math.max(0,hall-room); hall-=full;        // 좌석이 다 차면 더 못 받는다
   const want=hall+del, cap=IT.cap[0]+IT.cap[1]*Math.max(0,S.staff-(ev.out||0)), k=Math.min(1,cap/want);
   const sh=hall*k, sd=del*k, t=IT.price*S.pp*IT.tk/10000, rev=(sh+sd)*t;
-  const cost=rev*(IT.cogs[S.brand]+(ev.cogs||0)) + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)) + fx;
+  const cost=rev*(IT.cogs[S.brand]+(ev.cogs||0)) + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)+(S.cogsUp||0)) + fx;
   return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd, cg:rev*(IT.cogs[S.brand]+(ev.cogs||0)), dv:sd*t*(A.deliv+S.fee)};
 }
 // 부가세 실효율(가정): 연매출 4,800만 미만 면제, 1억 400만 미만 간이과세 1.5%, 그 위 일반과세 4%
@@ -552,7 +673,7 @@ const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 :
 function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
 function open(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
   scene=[]; pops=[]; closedToday=false;
-  Object.assign(S,{xp:0, lv:1, q:{}, rentUp:0, wageUp:0, ask:null, asked:{}, sold:null, endNow:false, phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
+  Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, cogsUp:0, ask:null, asked:{}, sold:null, endNow:false, phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
     months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
   fly(s.p[0],s.p[1],W<500?.7:1.1,1300); $('hud').hidden=false; render(); ev('open'); confetti(70); toast('<b>개업</b>첫 달은 평판이 낮다. 손님이 천천히 는다.',2600); requestAnimationFrame(loop); }
 function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
@@ -560,7 +681,7 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
   const tired=S.staff===0&&!S.off&&!IT.un ? .06 : 0;                                         // 혼자서 쉬는 날 없이 하면 서비스가 무너진다
   S.rep += r.lost>1 ? -.004 : (A.repMax[S.brand]-tired-S.rep)*.008; S.rep=clamp(S.rep,.3,1.25);
   closedToday=!!r.closed;
-  if(!r.closed){ spawn(r); gain(r.rev); if(r.orders>=1) quest('q1'); if(r.rev>r.cost) quest('q2'); if(S.rep>=.9) quest('q3');
+  if(!r.closed){ spawn(r); if(r.orders>=1) quest('q1'); if(r.rev>r.cost) quest('q2'); if(S.rep>=.9) quest('q3');
     bumpT=performance.now(); if(floaters.length<2) floaters.push({t:0, v:'+'+Math.round(r.rev)+'만', dx:(S.rnd()-.5)*34});
     for(let i=0;i<Math.min(8,Math.ceil(r.hall/(IT.un?8:Math.max(3,IT.cap[0]/12))));i++){ const a=S.rnd()*6.3, d=120+S.rnd()*200; walkers.push({a:[s.p[0]+Math.cos(a)*d,s.p[1]+Math.sin(a)*d], b:s.p, t:0}); }
     for(let i=0;i<Math.min(8,r.del/3);i++){ const a=S.rnd()*6.3, d=250+S.rnd()*450; walkers.push({a:s.p, b:[s.p[0]+Math.cos(a)*d,s.p[1]+Math.sin(a)*d], t:0, r:1}); } }
@@ -568,7 +689,7 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
   if(S.day%30===0){ const n=S.months.length+1, ann=(S.months.reduce((a,m)=>a+m.rev,0)+c.rev)/n*12, vr=vatRate(ann), vat=c.rev*vr;
     c.cost+=vat; c.vat=vat; S.vatDue+=vat; c.profit=c.rev-c.cost;
     const intr=S.loan*A.loanRate/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
-    S.months.push(c); c.cash=S.cash;
+    S.months.push(c); c.cash=S.cash; gain(100+(c.profit>0?100:0)); saveChar();
     if(c.profit>0) quest('q4'); if(n>=3 && S.months.slice(-3).every(m=>m.profit>0)) quest('q5'); if(n===12 && S.cash>=-1000) quest('q6'); S.cur={rev:0,cost:0,orders:0,lost:0,full:0}; S.ev=null;
     if(n===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:7,t:'7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.vatDue=0; }
     if(S.cash<-1000){ S.dead=true; return finish(); }
@@ -587,7 +708,7 @@ function loop(ts){ if(S.phase!==4) return; const dt=Math.min(100,ts-(S.last||ts)
   floaters.forEach(f => f.t+=dt/1100); floaters=floaters.filter(f => f.t<1);
   drawScene(dt);
   if(S.phase===4){ paintDay(); draw(); requestAnimationFrame(loop); } }
-function finish(){ S.phase=5; S.ask=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
+function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
   setTimeout(() => { if(S.phase!==5) return; if(S.dead){ const P=$('panel'); P.classList.add('shake'); setTimeout(()=>P.classList.remove('shake'),600); } else if('SAB'.includes(S.res.grade)) confetti(130); }, 450); const P=S.months.map(m=>m.profit), n=P.length, sum=P.reduce((a,b)=>a+b,0), avg=sum/n, last3=P.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,n);
   const i=S.inv, depr=(i.interior+i.equip+i.sign+i.furn+i.fran)/5*n/12, tax=incomeTax(sum-depr-150);
   // 지금 접으면: 보증금은 돌려받고, 권리금은 절반만, 설비는 20%만 건진다고 본다(가정). 원상복구비와 남은 대출을 뺀다
@@ -739,7 +860,11 @@ function render(){
     : '<span><i style="background:var(--ink)"></i>서울</span><span><i style="background:var(--rail)"></i>경기</span><span><i style="background:var(--good)"></i>인천</span><span>원 크기 = 역 승하차 인원</span>';
   const P=$('panel');
   if(S.phase===1){ S.sido=S.sido||'서울'; const nS=IDX.areas.filter(x=>x.sido==='서울').length; const a=IDX.areas.find(x=>x.id===S.area), ki=KEYS.indexOf(S.item), c=IDX.city[S.item], rt=IT.px?'<span class="tag">환산</span>':'<span class="tag real">실데이터</span>';
-    P.innerHTML=`<h2>사장이 되면 지금보다 더 벌까</h2>
+    P.innerHTML=`<div class="box me">${chv(stageOf(),3)}<div class="who"><b>Lv.${lvOf(CHAR.xp)} ${STN[stageOf()]}</b>
+      <input id="cname" maxlength="8" placeholder="사장 이름을 지어 준다" value="${CHAR.name.replace(/[<>&"]/g,'')}" aria-label="사장 이름">
+      <div class="seg"><button data-ch="style">머리 모양</button><button data-ch="hair">머리색</button><button data-ch="shirt">옷 색</button></div></div>
+      ${evoStrip()}<p class="hint">버틴 달, 흑자 달, 퀘스트, 선택이 경험치가 된다. 판이 끝나도 캐릭터는 남아서 다음 판에 이어 자란다.${CHAR.runs?` 지금까지 ${CHAR.runs}판을 해 봤다.`:''}</p></div>
+    <h2>사장이 되면 지금보다 더 벌까</h2>
     ${range('salary','지금 내 월급 (세후)','salary',150,900,10,SHOW.salary)}
     <p class="hint">1년 장사한 뒤에 회사에 남은 나와 사장이 된 나를 나란히 놓고 비교해 준다.</p>
     <h3>무엇을 열까</h3>
@@ -860,6 +985,8 @@ function render(){
     S.share=`[창업 시뮬레이터] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}<br>Lv.${S.lv} ${LVN[S.lv-1]} · 퀘스트 ${Object.keys(S.q).length}/${QUESTS.length} 완료</span></p></div>
+    <div class="box me">${chv(stageOf(),3,S.dead||r.avg<0?'sad':'happy')}<div class="who"><b>${CHAR.name||'내 캐릭터'} · Lv.${lvOf(CHAR.xp)} ${STN[stageOf()]}</b>
+      <span class="hint">이번 판 경험치 +${Math.round(S.xp)}${LVX[lvOf(CHAR.xp)]?` · 다음 레벨까지 ${Math.round(LVX[lvOf(CHAR.xp)]-CHAR.xp)}`:''}</span></div>${evoStrip()}</div>
     ${chOn?`<div class="box"><b>${r.avg>CH.score?'도전 성공':'도전 실패'}</b><p class="hint">친구 기록은 월평균 ${won(CH.score)}, 내 기록은 ${won(r.avg)}이다.</p></div>`:''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
@@ -894,23 +1021,24 @@ function render(){
     <li>새 가게 평판은 개인 ${A.repStart.ind*100}점, 가맹 ${A.repStart.fr*100}점에서 시작해 천천히 오른다. 주문을 놓치면 깎인다.</li>
     ${IT.un?'<li>무인 업종은 하루 한두 시간 드는 부업으로 보고 등급 기준을 낮췄다. 월평균 손익 300만 원 이상이 S, 200만 원 이상이 A, 110만 원 이상이 B다.</li>':''}
     <li>회사에 남은 나는 지금 월급을 그대로 받고 주 40시간(월 174시간) 일한다고 봤다. 사장 소득은 세금 뒤 월 소득이다.</li>
-    <li>달마다 나오는 선택의 결과(월세 5%, 급여 20만 원, 손님 12% 같은 숫자)는 가정값이다.</li>
+    <li>달마다 나오는 선택의 상황은 사장 커뮤니티 '아프니까 사장이다' 등에 올라와 언론에 보도된 실제 사연에서 가져왔다. 게임 안에서 일어나는 금액과 확률은 가정값이고, 결과 화면의 '실제 사연에서는'이 보도된 내용이다.</li>
     <li>'먼저 거쳐 간 사장들'은 동네마다 같은 씨앗으로 시뮬레이터가 미리 돌려 본 가상의 기록이다. 선택 이벤트 없이 단순하게 1년을 돌린 값이라 내 판과 조건이 같지는 않다.</li>
+    <li>캐릭터 경험치는 버틴 달 100, 흑자 달 +100, 퀘스트 150, 선택 50이다. 이 브라우저에만 저장되고 다음 판에 이어진다.</li>
     <li>레벨, 퀘스트, 가게 앞 풍경은 재미 요소다. 손익 계산에는 영향을 주지 않는다.</li>
     <li>좌석 하나는 하루 ${IT.turn||0}건까지 받는다고 봤다(0 이면 좌석 한도 없음).</li>
     <li>매장은 3D 꾸미기에서 놓은 의자 수를 좌석으로 센다. 평당 2석까지만 인정하고 가구·집기는 1개 ${A.itemCost}만 원으로 계산한다.</li></ul></details>`);
   // 단계가 바뀌었을 때만 아래에서 차례로 올라온다. 슬라이더를 움직일 때마다 다시 튀면 정신없다
   P.classList.toggle('enter',enter);
   if(enter){ [...P.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,14))); P.querySelectorAll('.spots>*,.items>*').forEach((c,i)=>c.style.setProperty('--i',Math.min(i,12))); }
-  roll(enter); kick(60);
+  roll(enter); kick(60); paintChars();
 }
 function history(){ return RUNS.length?`<div class="tw"><table><thead><tr><th>지난 판</th><th>업종</th><th>등급</th><th>월평균</th></tr></thead><tbody>${RUNS.map(r=>`<tr><td>${r.spot}</td><td>${r.item}${r.brand==='fr'?' 가맹':''}</td><td>${r.grade}</td><td class="${r.avg>=0?'pos':'neg'}">${won(r.avg)}</td></tr>`).join('')}</tbody></table></div>`:''; }
 function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.day/30);
   $('hud').innerHTML=`<span><b>2027년 ${m%12+1}월 ${d+1}일</b> ${'금토일월화수목'[S.day%7]}</span><span>통장 <b class="${S.cash<0?'neg':''}">${won(S.cash)}</b></span>`;
   if(!$('vcash')) return; $('vcash').textContent=won(S.cash); $('vcash').className=S.cash<0?'neg':'';
   $('vpro').textContent=won(p); $('vpro').className=p>=0?'pos':'neg'; $('vord').textContent=d?(c.orders/d).toFixed(0)+'건':'-'; $('vrep').textContent=(S.rep*100).toFixed(0)+'점';
-  const a=LVX[S.lv-1], b=LVX[S.lv]; $('lvb').textContent='Lv.'+S.lv; $('lvt').textContent=LVN[S.lv-1]+(b?' · 다음 레벨까지 매출 '+won(b-S.xp):' · 최고 레벨');
-  $('xpi').style.width=(b?clamp((S.xp-a)/(b-a),0,1)*100:100)+'%'; }
+  const a=LVX[S.lv-1], b=LVX[S.lv]; $('lvb').textContent='Lv.'+S.lv; $('lvt').textContent=STN[STG[S.lv-1]]+(b?' · 다음 레벨까지 경험치 '+Math.round(b-CHAR.xp):' · 최고 레벨');
+  $('xpi').style.width=(b?clamp((CHAR.xp-a)/(b-a),0,1)*100:100)+'%'; }
 function paintMonth(){ const b=$('bars'); if(!b) return; const mx=Math.max(300,...S.months.map(m=>Math.abs(m.profit)));
   b.innerHTML=Array.from({length:12},(_,i)=>{ const m=S.months[i]; const nw=S.phase===5||i===S.months.length-1;   // 영업 중에는 새로 생긴 막대만, 결산에서는 전부 차례로 자란다
     return `<div title="${m?won(m.profit):''}">${m?`<i class="${m.profit>=0?'p':'n'} ${nw?'new':''}" style="height:${Math.abs(m.profit)/mx*50}%;--i:${S.phase===5?i:0}"></i>`:''}<em>${i+1}</em></div>`; }).join('');
@@ -918,6 +1046,7 @@ function paintMonth(){ const b=$('bars'); if(!b) return; const mx=Math.max(300,.
 function paintCtl(){ const c=$('ctl'); if(c){ c.innerHTML=controls(); } document.querySelectorAll('[data-seg=speed]').forEach(b=>b.classList.toggle('sel',+b.dataset.v===S.speed)); }
 $('panel').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.item){ setItem(b.dataset.item); return render(); }
+  if(b.dataset.ch){ const k=b.dataset.ch; CHAR[k]=(CHAR[k]+1)%({style:3,hair:HAIR.length,shirt:SHIRT.length})[k]; saveChar(); return paintChars(); }
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
@@ -937,7 +1066,8 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.id==='back'){ if(S.phase===2){ S.phase=1; D=null; AREA=null; SPOTS=[]; sel=-1; } else S.phase=2; render(); draw(); }
   if(b.id==='again') fresh(true);
   if(b.id==='again2'){ S.phase=2; newRivals=[]; walkers=[]; pinT0=performance.now(); ghosts(); loadAlley(); render(); $('zhome').click(); } });
-$('panel').addEventListener('input', e => { const k=e.target.dataset.k; if(!k) return; S[k]=+e.target.value; $(e.target.id+'v').textContent=SHOW[k](S[k]);
+$('panel').addEventListener('input', e => { if(e.target.id==='cname'){ CHAR.name=e.target.value.replace(/[<>&"]/g,'').slice(0,8); return saveChar(); }
+  const k=e.target.dataset.k; if(!k) return; S[k]=+e.target.value; $(e.target.id+'v').textContent=SHOW[k](S[k]);
   if(S.phase===3){ clearTimeout(render.t); const id=e.target.id; render.t=setTimeout(()=>{ render(); const el=$(id); el&&el.focus(); },350); } });
 // 자가 점검: 가격을 올리면 주문이 줄고, 직원이 늘면 고정비가 늘고, 세금은 소득이 늘수록 커진다
 (function(){ const s={B:1000,Le:1,rw:1,dow:[1,1,1,1,1,1,1],offDow:0,rent:100,mg:10}, base={item:'chicken',day:4,pp:1,rep:1,mkt:50,app:true,staff:1,off:0,comp:0,fee:0,loan:0,brand:'ind',seats:16}, f=()=>.5;
@@ -951,11 +1081,11 @@ if(document.fonts) document.fonts.ready.then(draw);
 $('sheet').addEventListener('click', e => { const b=e.target.closest('button'), d=S&&S.ask; if(!b||!d) return;
   if(b.dataset.o==='ok'){ S.ask=null; $('sheet').hidden=true; paintMonth(); paintCtl(); if(S.endNow) finish(); return; }
   const o=d[b.dataset.o], c0=S.cash, r0=S.rep; let msg=o[2](S); const g=msg[0]==='+'?1:msg[0]==='-'?-1:0; if(g) msg=msg.slice(1);
-  S.rep=clamp(S.rep,.3,1.25); S.log.unshift({m:S.askM,t:d.t,d:msg});
+  S.rep=clamp(S.rep,.3,1.25); S.log.unshift({m:S.askM,t:d.t,d:msg}); gain(50);
   const dc=Math.round(S.cash-c0), dr=Math.round((S.rep-r0)*100);
   const show=()=>{ const E=$('aske'); E.className=''; void E.offsetWidth; E.className='emo'; E.textContent=g>0?'🎉':g<0?'😱':'😮‍💨'; $('askc').dataset.tone=g>0?'chance':g<0?'crisis':'fork';
     $('askm').textContent='결과'; $('askt').textContent=o[0]; $('askd').hidden=false; $('askd').textContent=msg;
-    $('askb').innerHTML=`<div class="chips">${dc?`<i class="${dc>0?'g':'r'}">통장 ${dc>0?'+':''}${won(dc)}</i>`:''}${dr?`<i class="${dr>0?'g':'r'}">평판 ${dr>0?'+':''}${dr}점</i>`:''}</div><button class="go" data-o="ok">${S.endNow?'결산을 본다':'계속 영업한다'}</button>`;
+    $('askb').innerHTML=`<div class="chips">${dc?`<i class="${dc>0?'g':'r'}">통장 ${dc>0?'+':''}${won(dc)}</i>`:''}${dr?`<i class="${dr>0?'g':'r'}">평판 ${dr>0?'+':''}${dr}점</i>`:''}</div>${d.r?`<div class="real"><b>실제 사연에서는</b><p>${d.r}</p>${d.f?`<p>${d.f}</p>`:''}<a href="${d.s[1]}" target="_blank" rel="noopener">출처: ${d.s[0]}</a></div>`:''}<button class="go" data-o="ok">${S.endNow?'결산을 본다':'계속 영업한다'}</button>`;
     if(g>0) confetti(40); };
   if(o[3]&&!RM){ $('aske').className='emo spin'; $('aske').textContent='🎲'; $('askm').textContent=''; $('askt').textContent='결과를 기다리는 중'; $('askd').hidden=true; $('askb').innerHTML=''; setTimeout(show,1100); } else show(); });
 $('d3done').addEventListener('click', ()=>{ $('d3').hidden=true; $('d3f').src='about:blank'; S.store=store3d(); render(); });
