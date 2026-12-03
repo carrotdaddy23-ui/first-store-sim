@@ -1,6 +1,9 @@
 <meta charset="utf-8">
 <title>수도권 창업 시뮬레이터</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#f2a900">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="창업 시뮬">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
@@ -462,6 +465,14 @@ function showAsk(){ const d=S.ask, dd=typeof d.d==='function'?d.d(S):d.d; $('ask
   $('askm').textContent=S.askM+'월 · '+TONE[d.k||'fork']+' · 실제 사연'; $('askt').textContent=d.t; $('askd').textContent=dd||''; $('askd').hidden=!dd;
   $('askb').innerHTML=['a','b'].map(k=>`<button data-o="${k}"><b>${d[k][0]}</b><span>${d[k][1]}</span></button>`).join(''); $('sheet').hidden=false; }
 const SHARE='https://carrotdaddy23-ui.github.io/first-store-sim/';
+// 홈 화면 설치. 공개 주소에서만 켠다(아티팩트 안에서는 서비스 워커가 돌지 않는다)
+let INST=null;
+const PWA=/github\.io$/.test(location.hostname)||location.hostname==='localhost', ALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(PWA){ for(const [rel,href] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png']]){ const l=document.createElement('link'); l.rel=rel; l.href=href; document.head.append(l); }
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); INST=e; if(S&&S.phase===1) render(); }); }
+const instBox=()=>!PWA||ALONE?'':INST?'<button id="inst">홈 화면에 앱으로 설치한다</button>':IOS?'<p class="hint">아이폰은 아래 공유 버튼을 누르고 "홈 화면에 추가"를 고르면 앱처럼 쓸 수 있다.</p>':'';
 let CH=null;   // 친구가 보낸 도전장: {area,item,no,score}
 const $ = id => document.getElementById(id);
 const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
@@ -879,7 +890,7 @@ function render(){
     <div class="spots">${IDX.areas.filter(x=>x.sido===S.sido).sort((p,q)=>aB(q,S.item).b-aB(p,S.item).b).map(x=>{ const b=aB(x,S.item); return `<button class="spot ${x.id===S.area?'sel':''}" data-area="${x.id}"><span class="no ${x.sido==='서울'?'':'gg'}">${x.sido[0]}</span><span class="nm">${x.n} · ${x.gu}</span><span class="rt">월 ${b.b.toLocaleString()}만${b.real?'':' *'}</span>
       <small>${IT.rv||IT.n} ${x.cnt[ki]}곳 · ${wkRide(x)?'평일 승하차 '+man(wkRide(x))+' 명':'승하차 자료 없음'} · 1층 평당 월세 ${x.rent}만 원</small></button>`; }).join('')}</div>
     <p class="hint">오른쪽 금액은 그 동네 ${IT.n} 한 곳의 월 매장 매출이다. * 표시는 경기·인천이라 서울 역세권 평균으로 추정한 값이다. 점포 수는 역 반경 700m 기준이다.</p>
-    <button class="go" id="next" ${a?'':'disabled'}>${a?a.n+'으로 간다':'동네를 골라 주세요'}</button>${history()}`;
+    <button class="go" id="next" ${a?'':'disabled'}>${a?a.n+'으로 간다':'동네를 골라 주세요'}</button>${instBox()}${history()}`;
   } else if(S.phase===2){ const s=SPOTS[sel];
     const chOn=CH&&CH.area===AREA.id&&CH.item===S.item;
     P.innerHTML=`<h2>어느 자리에 열까</h2><p class="alley">이 동네 매물에 먼저 열어 본 가게 <b>${SPOTS.reduce((a,p)=>a+p.g.length,0)}곳</b> · 1년을 버틴 가게 <b>${SPOTS.reduce((a,p)=>a+p.g.filter(g=>!g.dead).length,0)}곳</b>${AREA.alley?` · 실제 이용자가 남긴 가게 <b>${AREA.alley.total}곳</b>`:''}</p>${chOn?`<div class="box"><b>도전장이 왔다</b><p class="hint">친구가 이 동네 ${IT.n}으로 월평균 ${won(CH.score)}을 냈다. 같은 자리가 골라져 있다. 다른 자리로 이겨도 된다.</p></div>`:''}<p class="hint">노란 가격표는 지금 임대로 나와 있는 실제 1층 매물이다(단위 만 원). 빨간 점은 영업 중인 ${IT.rv||IT.n}이다.</p>
@@ -1046,6 +1057,7 @@ function paintMonth(){ const b=$('bars'); if(!b) return; const mx=Math.max(300,.
 function paintCtl(){ const c=$('ctl'); if(c){ c.innerHTML=controls(); } document.querySelectorAll('[data-seg=speed]').forEach(b=>b.classList.toggle('sel',+b.dataset.v===S.speed)); }
 $('panel').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.item){ setItem(b.dataset.item); return render(); }
+  if(b.id==='inst'&&INST){ const p=INST; INST=null; p.prompt(); p.userChoice.then(()=>render(),()=>render()); return; }
   if(b.dataset.ch){ const k=b.dataset.ch; CHAR[k]=(CHAR[k]+1)%({style:3,hair:HAIR.length,shirt:SHIRT.length})[k]; saveChar(); return paintChars(); }
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
