@@ -1,9 +1,9 @@
 <meta charset="utf-8">
-<title>수도권 창업 시뮬레이터</title>
+<title>그럼에도불구하고사장할래</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#f2a900">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="창업 시뮬">
+<meta name="apple-mobile-web-app-title" content="사장할래">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
 <style>
@@ -223,6 +223,7 @@ ul.ghost button.on{background:var(--accent);border-color:var(--accent);color:var
 @media (max-width:900px){
   body{padding-block:10px 28px}
   header{gap:6px} header p{display:none} h1{font-size:21px}
+  .app[data-ph="1"] header p{display:block;font-size:13px}
   .steps{flex-wrap:nowrap;width:100%;gap:4px;font-size:12px} .steps li{flex:1;text-align:center;padding:3px 0}
   .stage{grid-template-columns:1fr;gap:10px}
   .mapwrap{height:min(44vh,330px);position:relative;top:0;touch-action:pan-y}
@@ -251,8 +252,8 @@ ul.ghost button.on{background:var(--accent);border-color:var(--accent);color:var
 <div class="app">
   <header>
     <div>
-      <h1 id="h1">퇴사하기 전에 1년 먼저 장사해 본다</h1>
-      <p>실제 지도, 실제 매물, 실제 상권 매출 위에서 1년을 먼저 장사해 보는 시제품</p>
+      <h1 id="h1">그럼에도불구하고사장할래</h1>
+      <p>퇴사하기 전에, 실제 지도와 매물 위에서 1년 먼저 장사해 본다</p>
     </div>
     <ol class="steps" id="steps"><li>업종·동네</li><li>자리</li><li>세팅</li><li>영업</li><li>결산</li></ol>
   </header>
@@ -865,7 +866,7 @@ function render(){
   document.querySelector('.app').dataset.ph=S.phase;
   if(enter){ resize(); if(innerWidth<=900) scrollTo({top:0, behavior:RM?'auto':'smooth'}); }
   [...$('steps').children].forEach((li,i)=>li.classList.toggle('on',i===S.phase-1));
-  $('h1').textContent = S.phase===1||!AREA ? '퇴사하기 전에 1년 먼저 장사해 본다' : `${AREA.n}에서 ${IT.n}을 열어 본다`;
+  $('h1').textContent = S.phase===1||!AREA ? '그럼에도불구하고사장할래' : `${AREA.n}에서 ${IT.n}을 열어 본다`;
   $('zoom').hidden=!D;
   $('legend').innerHTML = D ? `<span><i style="background:var(--accent)"></i>임대 매물</span><span><i style="background:var(--rival)"></i>영업 중인 ${IT.rv||IT.n}</span><span><i style="background:var(--food)"></i>다른 음식점</span>`
     : '<span><i style="background:var(--ink)"></i>서울</span><span><i style="background:var(--rail)"></i>경기</span><span><i style="background:var(--good)"></i>인천</span><span>원 크기 = 역 승하차 인원</span>';
@@ -993,7 +994,7 @@ function render(){
     const line=`<svg class="line" viewBox="0 0 300 92" role="img" aria-label="통장 잔고 변화"><line x1="10" x2="290" y1="${py(0)}" y2="${py(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
       <polyline class="ln" pathLength="1" fill="none" stroke="var(--${cs[cs.length-1]>=cs[0]?'good':'bad'})" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${cs.map((v,k)=>px(k).toFixed(1)+','+py(v).toFixed(1)).join(' ')}"/>
       <circle cx="${px(cs.length-1)}" cy="${py(cs[cs.length-1])}" r="5" fill="var(--ink)"/><text x="12" y="12" font-size="10" fill="var(--sub)">개업 날 ${won(cs[0])}</text><text x="288" y="12" font-size="10" text-anchor="end" fill="var(--sub)">마지막 ${won(cs[cs.length-1])}</text></svg>`;
-    S.share=`[창업 시뮬레이터] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
+    S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}<br>Lv.${S.lv} ${LVN[S.lv-1]} · 퀘스트 ${Object.keys(S.q).length}/${QUESTS.length} 완료</span></p></div>
     <div class="box me">${chv(stageOf(),3,S.dead||r.avg<0?'sad':'happy')}<div class="who"><b>${CHAR.name||'내 캐릭터'} · Lv.${lvOf(CHAR.xp)} ${STN[stageOf()]}</b>
