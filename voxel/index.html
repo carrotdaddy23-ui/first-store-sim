@@ -20,6 +20,8 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #1b2a47}
 button.go{background:#f2a900}
 .tip{position:fixed;left:0;right:0;bottom:74px;text-align:center;font-size:12.5px;color:#1b2a47;opacity:.75}
 body.night .tip{color:#fff}
+body.emb .hud,body.emb .bar,body.emb .tip{display:none}
+body.emb canvas{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -31,6 +33,9 @@ body.night .tip{color:#fff}
 <script type="module">
 import * as THREE from '../store3d/vendor/three.module.min.js';
 
+const EMB = new URLSearchParams(location.search).has('embed');   // 게임 영업 화면에 끼워 넣을 때: 손님과 숫자는 게임이 보내 준다
+if (EMB) document.body.classList.add('emb');
+let speed = 1;
 const cv = document.getElementById('c');
 const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
 R.setPixelRatio(Math.min(2, devicePixelRatio || 1)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -145,6 +150,7 @@ function walk(p, tx, tz, dt) { const o = p.g.position, dx = tx - o.x, dz = tz - 
 /* ---------- 떠오르는 숫자 ---------- */
 const pops = [], popGeo = new THREE.PlaneGeometry(6, 2.25);   // 늘 화면을 보는 글자판
 function pop(text, x, y, z, c = '#1f9d55') { const t = document.createElement('canvas'); t.width = 256; t.height = 96; const g = t.getContext('2d'); g.font = '900 60px system-ui,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  { const w = g.measureText(text).width; if (w > 236) g.font = '900 ' + Math.floor(60 * 236 / w) + 'px system-ui,"Malgun Gothic",sans-serif'; }
   g.lineWidth = 12; g.strokeStyle = '#fff'; g.strokeText(text, 128, 50); g.fillStyle = c; g.fillText(text, 128, 50);
   const s = new THREE.Mesh(popGeo, new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(t), transparent: true, depthTest: false})); s.renderOrder = 10; s.position.set(x, y, z); scene.add(s); pops.push({s, t: 0}); }
 
@@ -174,16 +180,16 @@ $('less').onclick = () => rate = Math.max(.3, rate * .6); $('more').onclick = ()
 $('hit').onclick = () => { for (let i = 0; i < 9; i++) setTimeout(spawn, i * 180); pop('릴스가 터졌다!', -.5, 18, 2, '#e5483f'); };
 
 let last = 0, k = 0, fps = 60;
-function tick(ts) { const dt = Math.max(0, Math.min(.05, (ts - last) / 1000 || 0)); last = ts; fps += (1 / Math.max(dt, .001) - fps) * .05; window.__fps = fps;
+function tick(ts) { const dt = Math.max(0, Math.min(.05, (ts - last) / 1000 || 0)) * (EMB ? speed : 1); last = ts; fps += (1 / Math.max(dt, .001) - fps) * .05; window.__fps = fps;
   k += ((night ? 1 : 0) - k) * Math.min(1, dt * 2.5);                                  // 낮과 저녁 사이를 부드럽게 넘어간다
   amb.intensity = 1.5 - k * 1.0; amb.color.setRGB(1 - k * .35, 1 - k * .3, 1); sun.intensity = 2.1 - k * 1.7; sun.color.setRGB(1, .95 - k * .25, .84 - k * .3); lampL.intensity = k * 260; shopL.intensity = k * 220;
-  spawnT -= dt * rate; if (spawnT <= 0) { spawn(); spawnT = .6 + rnd() * 1.6; }
+  spawnT -= dt * rate; if (!EMB && spawnT <= 0) { spawn(); spawnT = .6 + rnd() * 1.6; }
   doorT -= dt;
   for (let i = people.length - 1; i >= 0; i--) { const p = people[i], o = p.g.position;
     if (p.pass) { if (walk(p, p.dir, o.z, dt)) kill(i); continue; }
     if (p.st === 'come') { const qi = queue.indexOf(p), arrived = walk(p, DOOR - qi * 1.9, qi ? 9.4 : 8.6, dt);
       if (arrived) { p.g.rotation.y = qi ? Math.PI / 2 : Math.PI; if (qi === 0 && doorT <= 0) { p.st = 'in'; queue.shift(); doorT = .9; } } }
-    else if (p.st === 'in') { if (walk(p, DOOR, 6.4, dt)) { p.g.visible = false; p.st = 'eat'; p.t = 2 + rnd() * 3; const v = 1 + Math.floor(rnd() * 4); cash += v; coinK = 1.5; $('cash').textContent = '통장 ' + cash.toLocaleString() + '만 원'; pop('+' + v + '만', DOOR, 7.5, 7.5); } }
+    else if (p.st === 'in') { if (walk(p, DOOR, 6.4, dt)) { p.g.visible = false; p.st = 'eat'; p.t = 2 + rnd() * 3; coinK = 1.5; if (!EMB) { const v = 1 + Math.floor(rnd() * 4); cash += v; $('cash').textContent = '통장 ' + cash.toLocaleString() + '만 원'; pop('+' + v + '만', DOOR, 7.5, 7.5); } } }
     else if (p.st === 'eat') { p.t -= dt; if (p.t <= 0) { p.g.visible = true; o.set(DOOR, 0, 7.2); if (rnd() < .45) pop(['😋', '👍', '❤️'][Math.floor(rnd() * 3)], DOOR, 6.5, 7.6); p.st = 'out'; p.dir = rnd() < .5 ? -27 : 27; p.oz = 10.6 + rnd(); } }
     else if (p.st === 'out') { if (o.z < p.oz - .2 && Math.abs(o.x - DOOR) < .3 ? (walk(p, DOOR, p.oz, dt), false) : walk(p, p.dir, p.oz, dt)) kill(i); } }
   owner.arms[1].rotation.z = queue.length ? -2.2 + Math.sin(ts * .012) * .5 : 0; owner.arms[1].position.y = queue.length ? 3 : 2.1; owner.rotation.y = Math.sin(ts * .001) * .3;
@@ -198,6 +204,11 @@ window.__tick = tick;
 function kill(i) { scene.remove(people[i].g); people.splice(i, 1); }
 window.__n = () => ({people: people.length, queue: queue.length, cubes: cubes.length, calls: R.info.render.calls});
 requestAnimationFrame(frame);
+if (EMB) { addEventListener('message', e => { if (e.origin !== location.origin) return; const m = e.data || {};
+    if (m.t === 'spawn') { for (let i = 0; i < Math.min(6, m.n); i++) setTimeout(spawn, i * 150); if (m.del && bike.position.x < -39) bikeT = 0; }
+    else if (m.t === 'pop') pop(String(m.v), -.5 + (m.k ? 0 : (rnd() - .5) * 9), m.k ? 18 : 15, 2, m.k === 2 ? '#e5483f' : m.k ? '#2563c9' : '#1f9d55');
+    else if (m.t === 'state') { speed = +m.speed || 0; if (night !== !!m.night) { night = !!m.night; document.body.classList.toggle('night', night); } } });
+  parent.postMessage({t: 'vox-ready'}, location.origin); }
 </script>
 </body>
 </html>

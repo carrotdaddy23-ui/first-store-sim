@@ -151,6 +151,10 @@ canvas.ch{width:auto;height:auto;cursor:default;image-rendering:pixelated;flex:n
 .evo div.now{color:var(--ink);font-weight:600}
 .me .hint{grid-column:1/-1}
 /* 게임 요소: 가게 앞 풍경, 레벨, 퀘스트 */
+.vx{position:relative}
+.vx iframe{position:absolute;inset:0;width:100%;height:100%;border:2px solid var(--ink);border-radius:12px;box-sizing:border-box;opacity:0;pointer-events:none}
+.vx.on iframe{opacity:1;pointer-events:auto}
+.vx.on canvas.scene{height:230px}
 canvas.scene{height:140px;border-radius:12px;border:2px solid var(--ink);cursor:default;image-rendering:pixelated}
 button.go{box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 62%,#000);margin-bottom:4px}
 button.go:active{transform:translateY(3px);box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 62%,#000)}
@@ -628,7 +632,14 @@ function guy(g,x,y,shirt,hair,ph,dir,apron){ x=Math.round(x); y=Math.round(y-Mat
   g.fillStyle=hair; g.fillRect(x-7,y-27,14,5); g.fillRect(dir>0?x-7:x+4,y-22,3,5);
   g.fillStyle='#2b2b2b'; g.fillRect(x+(dir>0?0:-4),y-19,2,3); g.fillRect(x+(dir>0?4:-1)-1,y-19,2,3);
   g.fillStyle='#f29a9a'; g.fillRect(x+(dir>0?5:-7),y-16,2,2); }
-function drawScene(dt){ const c=$('scene'); if(!c) return; const g=c.getContext('2d'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+// 복셀 화면이 준비되면 손님·숫자를 그쪽으로 보내고, 안 되는 기기에서는 아래 2D 그림을 그대로 쓴다
+let VOXW=null; addEventListener('message', e=>{ if(e.origin===location.origin&&e.data&&e.data.t==='vox-ready') VOXW=e.source; });
+function drawScene(dt){ const c=$('scene'); if(!c) return;
+  const vf=$('vox'), von=!!(vf&&VOXW&&vf.contentWindow===VOXW); c.parentNode.classList.toggle('on',von);
+  if(von){ const nt=!RM&&Math.sin(Math.PI*2*((performance.now()/14000)%1)-.6)<-.2, sp=Math.max(S.speed?1:0,Math.min(S.speed,3)), key=sp+'|'+nt, post=m=>VOXW.postMessage(m,location.origin);
+    if(vf.dataset.k!==key){ vf.dataset.k=key; post({t:'state',speed:sp,night:nt}); }
+    if(scene.length){ post({t:'spawn',n:scene.filter(o=>!o.r).length,del:scene.some(o=>o.r)}); scene=[]; }
+    pops.forEach(q=>post({t:'pop',v:q.v,k:q.k})); pops=[]; return; } const g=c.getContext('2d'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
   if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); }
   g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false;
   const now=performance.now(), day=RM?.5:(now/14000)%1, light=Math.max(0,Math.sin(Math.PI*2*day-.6))*.9+.1, gy=h-24, mx=Math.round(w/2), run=dt*Math.max(S.speed?1:0,Math.min(S.speed,3))/1000;
@@ -1201,7 +1212,7 @@ function render(){
   } else if(S.phase===4){
     P.innerHTML=`<h2>영업 중</h2>
     <div class="seg">${[[0,'멈춤'],[1,'1배'],[4,'4배'],[12,'12배']].map(([v,t])=>`<button data-seg="speed" data-v="${v}" class="${S.speed===v?'sel':''}">${t}</button>`).join('')}</div>
-    <canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas>
+    <div class="vx"><canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas><iframe id="vox" src="voxel/index.html?embed=1" title="가게 앞 풍경" loading="eager"></iframe></div>
     <p class="goal" id="goal"></p>
     <div class="lv"><b id="lvb">Lv.1</b><span id="lvt"></span><div class="xp"><i id="xpi"></i></div></div>
     <div class="big"><div><small>통장</small><b id="vcash"></b></div><div><small>이번 달 손익</small><b id="vpro"></b></div>
