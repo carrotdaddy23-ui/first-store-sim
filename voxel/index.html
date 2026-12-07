@@ -72,9 +72,16 @@ function building(x0, w, h, d, wall, awn, win, signC) {
   }
   return {x0, x1, h, z1, win, signC};
 }
-// 가운데 내 가게
-const shop = building(-7, 13, 9, 9, '#fff3dc', ['#e5483f', '#ffffff'], '#ffe08a');
-fill(-5, 10, 5, 4, 13, 6, '#1b2a47', .02);                                   // 간판
+// 가운데 내 가게: 업종마다 간판 글자, 벽, 차양, 간판 색이 다르다. 끝의 1은 무인 매장, 2는 불을 안 쓰는 업종(굴뚝 김 없음)
+const KINDS = { chicken: ['🍗 치킨', '#fff3dc', ['#e5483f', '#ffffff'], '#1b2a47'], cafe: ['☕ 카페', '#efe2cf', ['#6b4423', '#f3e6d0'], '#3b2f2f', 2], bunsik: ['🍢 분식', '#fff0d0', ['#f2a900', '#e5483f'], '#c8372d'],
+  korean: ['🍚 국밥', '#f1e8d8', ['#7a4a22', '#ffffff'], '#5a3418'], pub: ['🍺 호프', '#e9dcc0', ['#22324d', '#f2a900'], '#22324d'], bakery: ['🥐 빵집', '#fff6e6', ['#ef9fb8', '#ffffff'], '#8a5a2b'],
+  pizza: ['🍕 피자·버거', '#ffeedd', ['#e5483f', '#4fb06a'], '#b3261e'], cvs: ['🏪 편의점', '#f4f8fb', ['#3f8fe0', '#ffffff'], '#1f5fb8', 2], ucafe: ['🤖 무인 카페', '#e9eef3', ['#55617a', '#cfe8ff'], '#2b3350', 1],
+  ice: ['🍦 아이스크림', '#f2fbff', ['#7fd0e8', '#ffffff'], '#2a8fb0', 1], wash: ['🧺 빨래방', '#eef6fb', ['#4fa3d8', '#ffffff'], '#2563c9', 1] };
+const KIND = KINDS[new URLSearchParams(location.search).get('k')] || ['사장할래', '#fff3dc', ['#e5483f', '#ffffff'], '#1b2a47'];
+console.assert(Object.values(KINDS).every(k => k[2].length === 2 && /^#[0-9a-f]{6}$/.test(k[1]) && /^#[0-9a-f]{6}$/.test(k[3])), '업종 표 점검 실패');
+const shop = building(-7, 13, 9, 9, KIND[1], KIND[2], '#ffe08a');
+if (KIND[4] === 1) { add(6.3, 1.6, 8.2, 1.3, 3.2, 1, '#2b3350'); lit(6.3, 2.4, 8.72, 1, 1, .1, '#7fe0ff'); }   // 무인 매장: 사장 자리에 결제기
+fill(-5, 10, 5, 4, 13, 6, KIND[3], .02);                                   // 간판
 for (let i = 0; i < 5; i++) lit(-4.5 + i * 2, 9.7, 6.3, .6, .6, .6, '#ffd84a');   // 간판 전구
 lit(-3, 3, 6.05, 5, 3.6, .2, '#ffe08a'); add(-3, 3, 6.12, 5.6, .5, .3, '#8a5a2b'); add(-3, 1, 6.12, 5.6, .5, .3, '#8a5a2b');   // 큰 창
 add(-3, 3, 6.15, .4, 3.6, .3, '#8a5a2b');
@@ -120,7 +127,7 @@ instanced(cubes, new THREE.MeshLambertMaterial());
 instanced(glow, new THREE.MeshBasicMaterial());
 
 // 간판 글씨
-{ const t = document.createElement('canvas'); t.width = 512; t.height = 128; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 84px system-ui,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('사장할래', 256, 70);
+{ const t = document.createElement('canvas'); t.width = 512; t.height = 128; const g = t.getContext('2d'); g.fillStyle = '#fff'; g.font = '900 84px system-ui,"Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; { const w = g.measureText(KIND[0]).width; if (w > 480) g.font = '900 ' + Math.floor(84 * 480 / w) + 'px system-ui,"Malgun Gothic",sans-serif'; } g.fillText(KIND[0], 256, 70);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 2), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(t), transparent: true})); m.position.set(-.5, 11.5, 6.06); scene.add(m); }
 // 간판 위에서 도는 동전
 const coin = new THREE.Group(); { const y = new THREE.MeshBasicMaterial({color: '#ffcf3a'}), o = new THREE.MeshBasicMaterial({color: '#e09a10'});
@@ -138,7 +145,7 @@ function person(shirt, hair, apron) { const g = new THREE.Group(), P = (c, w, h,
   P('#2b2b2b', .35, .5, .1, -.55, 4.2, 1.21); P('#2b2b2b', .35, .5, .1, .55, 4.2, 1.21);
   if (apron) P('#ffffff', 2.2, .9, 2.2, 0, 6, 0);
   g.scale.setScalar(.62); scene.add(g); return g; }
-const owner = person('#f2a900', HAIR[0], true); owner.position.set(6.3, 0, 8.2);
+const owner = person('#f2a900', HAIR[0], true); owner.position.set(6.3, 0, 8.2); owner.visible = KIND[4] !== 1;
 const DOOR = 3.5, people = [], queue = [];
 let coinK = 1, rate = 1.1, spawnT = 0, doorT = 0, cash = 1200;
 function spawn() { if (people.length > 16) return; const fromL = rnd() < .5, g = person(SHIRT[Math.floor(rnd() * 6)], HAIR[Math.floor(rnd() * 4)]);
@@ -159,7 +166,7 @@ const bike = new THREE.Group(); { const P = (c, w, h, d, x, y, z) => { const m =
   P('#e5483f', 3, 1, 1, 0, 1.2, 0); P('#e5483f', 1.4, 1.4, 1.4, -1.4, 2.2, 0); P('#2b2b2b', 1, 1, .5, -1.2, .5, 0); P('#2b2b2b', 1, 1, .5, 1.2, .5, 0); P('#3f8fe0', 1, 1.4, .9, .3, 2.3, 0); P('#ffd9b0', 1, 1, 1, .3, 3.5, 0); P('#2b2b2b', 1.1, .5, 1.1, .3, 4.1, 0);
   bike.position.set(-40, 0, 16.5); scene.add(bike); }
 let bikeT = 3;
-const steam = Array.from({length: 6}, (_, i) => { const m = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true})); m.t = i / 6; scene.add(m); return m; });
+const steam = Array.from({length: 6}, (_, i) => { const m = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true})); m.t = i / 6; m.visible = !KIND[4]; scene.add(m); return m; });
 const car = new THREE.Group(); { const P = (c, w, h, d, x, y, z, basic) => { const m = new THREE.Mesh(unit, basic ? new THREE.MeshBasicMaterial({color: c}) : mat(c)); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = !basic; car.add(m); };
   P('#3f8fe0', 6, 1.6, 3, 0, 1.3, 0); P('#3f8fe0', 3.4, 1.4, 2.8, .3, 2.7, 0); P('#cfe8ff', 3.5, 1, 2.5, .3, 2.75, 0, 1); [-1.8, 1.8].forEach(x => [-1.3, 1.3].forEach(z => P('#2b2b2b', 1.2, 1.2, .5, x, .6, z))); P('#fff2b0', .2, .5, .8, -3.05, 1.4, .8, 1); P('#fff2b0', .2, .5, .8, -3.05, 1.4, -.8, 1);
   car.position.set(44, 0, 21); scene.add(car); }
@@ -196,7 +203,7 @@ function tick(ts) { const dt = Math.max(0, Math.min(.05, (ts - last) / 1000 || 0
   coinK += (1 - coinK) * Math.min(1, dt * 6); coin.scale.setScalar(coinK); coin.rotation.y += dt * 2.4 * coinK * coinK; coin.position.y = 16 + Math.sin(ts * .003) * .5;
   bikeT -= dt; if (bikeT <= 0 && bike.position.x < -39) bike.position.x = -34; if (bike.position.x > -39) { bike.position.x += dt * 16; bike.position.y = Math.abs(Math.sin(ts * .03)) * .08; if (bike.position.x > 34) { bike.position.x = -40; bikeT = 4 + rnd() * 6; } }
   carT -= dt; if (carT <= 0 && car.position.x > 43) car.position.x = 36; if (car.position.x < 43) { car.position.x -= dt * 13; if (car.position.x < -36) { car.position.x = 44; carT = 5 + rnd() * 8; } }
-  steam.forEach(m => { m.t = (m.t + dt * .28) % 1; const u = m.t; m.position.set(3 + Math.sin(u * 9 + ts * .001) * .5, 11.6 + u * 5, -1.5); m.scale.setScalar(.5 + u * 1.1); m.material.opacity = .75 * (1 - u); });
+  if (!KIND[4]) steam.forEach(m => { m.t = (m.t + dt * .28) % 1; const u = m.t; m.position.set(3 + Math.sin(u * 9 + ts * .001) * .5, 11.6 + u * 5, -1.5); m.scale.setScalar(.5 + u * 1.1); m.material.opacity = .75 * (1 - u); });
   for (let i = pops.length - 1; i >= 0; i--) { const q = pops[i]; q.t += dt; q.s.position.y += dt * 2.6; q.s.quaternion.copy(cam.quaternion); q.s.material.opacity = 1 - Math.max(0, q.t - .8) / .6; if (q.t > 1.4) { scene.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); pops.splice(i, 1); } }
   R.render(scene, cam); }
 function frame(ts) { tick(ts); requestAnimationFrame(frame); }

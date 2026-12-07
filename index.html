@@ -1212,7 +1212,7 @@ function render(){
   } else if(S.phase===4){
     P.innerHTML=`<h2>영업 중</h2>
     <div class="seg">${[[0,'멈춤'],[1,'1배'],[4,'4배'],[12,'12배']].map(([v,t])=>`<button data-seg="speed" data-v="${v}" class="${S.speed===v?'sel':''}">${t}</button>`).join('')}</div>
-    <div class="vx"><canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas><iframe id="vox" src="voxel/index.html?embed=1" title="가게 앞 풍경" loading="eager"></iframe></div>
+    <div class="vx"><canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas><iframe id="vox" src="voxel/index.html?embed=1&k=${S.item}" title="가게 앞 풍경" loading="eager"></iframe></div>
     <p class="goal" id="goal"></p>
     <div class="lv"><b id="lvb">Lv.1</b><span id="lvt"></span><div class="xp"><i id="xpi"></i></div></div>
     <div class="big"><div><small>통장</small><b id="vcash"></b></div><div><small>이번 달 손익</small><b id="vpro"></b></div>
