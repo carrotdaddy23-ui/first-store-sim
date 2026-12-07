@@ -145,7 +145,8 @@ function person(shirt, hair, apron) { const g = new THREE.Group(), P = (c, w, h,
   P('#2b2b2b', .35, .5, .1, -.55, 4.2, 1.21); P('#2b2b2b', .35, .5, .1, .55, 4.2, 1.21);
   if (apron) P('#ffffff', 2.2, .9, 2.2, 0, 6, 0);
   g.scale.setScalar(.62); scene.add(g); return g; }
-const owner = person('#f2a900', HAIR[0], true); owner.position.set(6.3, 0, 8.2); owner.visible = KIND[4] !== 1;
+const MY = (new URLSearchParams(location.search).get('c') || '').split('.').map(Number);   // 게임에서 만든 내 캐릭터의 머리색·옷색
+const owner = person(SHIRT[MY[1]] || '#f2a900', HAIR[MY[0]] || HAIR[0], true); owner.position.set(6.3, 0, 8.2); owner.visible = KIND[4] !== 1;
 const DOOR = 3.5, people = [], queue = [];
 let coinK = 1, rate = 1.1, spawnT = 0, doorT = 0, cash = 1200;
 function spawn() { if (people.length > 16) return; const fromL = rnd() < .5, g = person(SHIRT[Math.floor(rnd() * 6)], HAIR[Math.floor(rnd() * 4)]);

@@ -612,23 +612,29 @@ function spawn(r){ if(scene.length>14) return;
   for(let i=0;i<Math.min(2,r.del/6);i++) scene.push({x:null, d:Math.random()<.5?1:-1, v:120, r:1, c:'#e24a4a', h:'#22324d', ph:0});
   if(pops.length<3) pops.push({t:0, v:'+'+Math.round(r.rev)+'만', k:0}); }
 const mix=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-k)+parseInt(b.substr(i,2),16)*k).toString(16).padStart(2,'0')).join('');
-// 내 캐릭터 그리기. x,y 는 발바닥 가운데, k 는 배율. stage 에 따라 넥타이, 앞치마, 두건, 조리모, 망토, 왕관이 붙는다
+// 내 캐릭터 그리기(복셀 결). x,y 는 발바닥 가운데, k 는 배율. 블록마다 앞면·밝은 윗면·어두운 옆면을 그린다.
+// stage 에 따라 넥타이, 앞치마, 두건, 조리모, 망토, 왕관이 붙는다
 function drawChar(g,x,y,k,o){ const C=o.c||CHAR, st=o.stage, ph=o.ph||0, sil=o.sil; g.save(); g.translate(Math.round(x),Math.round(y-Math.abs(Math.sin(ph))*2*k)); g.scale(k*(o.dir||1),k);
-  const F=(c,a,b,w,h)=>{ g.fillStyle=sil?'#2a3550':c; g.fillRect(a,b,w,h); };
-  if(st>=5) F('#c2332f',-8,-13,16,11);
+  const P=(c,pts)=>{ g.fillStyle=sil?'#2a3550':c; g.beginPath(); pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b)); g.fill(); };
+  const F=(c,a,b,w,h)=>P(c,[[a,b],[a+w,b],[a+w,b+h],[a,b+h]]);
+  const B=(c,a,b,w,h,d)=>{ if(w) F(c,a,b,w,h); P(mix(c,'#ffffff',.32),[[a,b],[a+d,b-d/2],[a+w+d,b-d/2],[a+w,b]]); P(mix(c,'#000000',.2),[[a+w,b],[a+w+d,b-d/2],[a+w+d,b+h-d/2],[a+w,b+h]]); };
+  if(st>=5) B('#c2332f',-8,-14,14,11,1);
   if(st===6&&!sil){ g.fillStyle='rgba(255,216,74,.4)'; g.beginPath(); g.arc(0,-19,15,0,7); g.fill(); }
-  const step=Math.sin(ph)>0; F('#3b2f2f',-4,-4,3,step?4:3); F('#3b2f2f',1,-4,3,step?3:4);
-  F(st===1?'#f4f4f4':SHIRT[C.shirt],-5,-12,10,8);
-  if(st===1){ F('#c2332f',-1,-12,2,6); F('#3f8fe0',2,-9,3,3); } else F('#fff',-3,-11,6,7);
-  if(st>=4) F('#ffd84a',2,-11,2,2);
-  F('#ffd9b3',-7,-25,14,13);
-  const hc=HAIR[C.hair]; F(hc,-7,-27,14,5); F(hc,-7,-22,3,5); if(C.style===1){ F(hc,-8,-22,2,11); F(hc,6,-22,2,11); } if(C.style===2) F(hc,-10,-25,4,4);
-  if(st===3){ F('#e24a4a',-7,-27,14,3); F('#e24a4a',-10,-26,3,2); }
-  if(st===4||st===5){ F('#fff',-6,-34,12,8); F('#fff',-7,-28,14,3); }
-  if(st===6){ F('#ffd84a',-6,-30,12,4); F('#ffd84a',-6,-33,2,3); F('#ffd84a',-1,-34,2,4); F('#ffd84a',4,-33,2,3); }
-  if(!sil){ F('#2b2b2b',0,-19,2,3); F('#2b2b2b',4,-19,2,3);
-    if(o.mood==='sad'){ F('#2b2b2b',-1,-21,3,1); F('#2b2b2b',4,-21,3,1); F('#6fb8ff',7,-24,2,3); F('#2b2b2b',2,-14,3,1); }
-    else { F('#f29a9a',5,-16,2,2); F('#2b2b2b',1,-14,4,1); if(o.mood==='happy') F('#2b2b2b',2,-13,2,1); } }
+  const step=Math.sin(ph)>0, sc=st===1?'#f4f4f4':SHIRT[C.shirt], hc=HAIR[C.hair];
+  B('#2f3a55',-4,-5,3,step?5:4,1.5); B('#2f3a55',0,-5,3,step?4:5,1.5);
+  B(sc,-7,-12,2,6,1); B(sc,-5,-13,8,8,2); B(sc,3,-12,2,6,1.5);
+  if(st===1) F('#c2332f',-2,-13,2,6); else F('#ffffff',-4,-11,6,6);
+  if(st>=4) F('#ffd84a',0,-10,2,2);
+  if(C.style===2) B(hc,-10,-27,3,4,1.5);
+  B('#ffd9b3',-7,-25,12,12,3);
+  B(hc,-7,-28,12,4,3); F(hc,-7,-24,2,4); B(hc,5,-24,0,4,3);
+  if(C.style===1){ F(hc,-8,-24,2,10); B(hc,5,-24,0,10,3); }
+  if(st===3){ F('#e24a4a',-7,-26,12,2); B('#e24a4a',5,-26,0,2,3); F('#e24a4a',-9,-26,2,3); }
+  if(st===4||st===5){ B('#ffffff',-7,-29,12,2,3); B('#ffffff',-6,-34,10,5,3); }
+  if(st===6){ B('#ffd84a',-6,-31,10,3,3); F('#ffd84a',-6,-34,2,3); F('#ffd84a',-2,-35,2,4); F('#ffd84a',2,-34,2,3); }
+  if(!sil){ F('#2b2b2b',-4,-20,2,3); F('#2b2b2b',1,-20,2,3);
+    if(o.mood==='sad'){ F('#2b2b2b',-5,-22,3,1); F('#2b2b2b',1,-22,3,1); F('#6fb8ff',3,-17,1,3); F('#2b2b2b',-2,-15,3,1); }
+    else { F('#f29a9a',-6,-17,2,2); F('#f29a9a',3,-17,2,2); F('#2b2b2b',-2,-16,3,1); if(o.mood==='happy') F('#2b2b2b',-1,-15,1,1); } }
   g.restore(); }
 function paintChars(){ document.querySelectorAll('canvas.ch').forEach(c => { const k=+c.dataset.k, d=devicePixelRatio||1, w=24*k, h=38*k; c.style.width=w+'px'; c.style.height=h+'px'; c.width=w*d; c.height=h*d;
   const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood,c:c.dataset.c?(([hair,style,shirt])=>({hair,style,shirt}))(c.dataset.c.split('.').map(Number)):null}); }); }
@@ -1257,7 +1263,7 @@ function render(){
   } else if(S.phase===4){
     P.innerHTML=`<h2>영업 중</h2>
     <div class="seg">${[[0,'멈춤'],[1,'1배'],[4,'4배'],[12,'12배']].map(([v,t])=>`<button data-seg="speed" data-v="${v}" class="${S.speed===v?'sel':''}">${t}</button>`).join('')}</div>
-    <div class="vx"><canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas><iframe id="vox" src="voxel/index.html?embed=1&k=${S.item}" title="가게 앞 풍경" loading="eager"></iframe></div>
+    <div class="vx"><canvas id="scene" class="scene" aria-label="가게 앞 풍경"></canvas><iframe id="vox" src="voxel/index.html?embed=1&k=${S.item}&c=${CHAR.hair}.${CHAR.shirt}" title="가게 앞 풍경" loading="eager"></iframe></div>
     <p class="goal" id="goal"></p>
     <div class="lv"><b id="lvb">Lv.1</b><span id="lvt"></span><div class="xp"><i id="xpi"></i></div></div>
     <div class="big"><div><small>통장</small><b id="vcash"></b></div><div><small>이번 달 손익</small><b id="vpro"></b></div>
