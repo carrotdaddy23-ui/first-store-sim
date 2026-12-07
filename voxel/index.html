@@ -78,6 +78,7 @@ const KINDS = { chicken: ['🍗 치킨', '#fff3dc', ['#e5483f', '#ffffff'], '#1b
   pizza: ['🍕 피자·버거', '#ffeedd', ['#e5483f', '#4fb06a'], '#b3261e'], cvs: ['🏪 편의점', '#f4f8fb', ['#3f8fe0', '#ffffff'], '#1f5fb8', 2], ucafe: ['🤖 무인 카페', '#e9eef3', ['#55617a', '#cfe8ff'], '#2b3350', 1],
   ice: ['🍦 아이스크림', '#f2fbff', ['#7fd0e8', '#ffffff'], '#2a8fb0', 1], wash: ['🧺 빨래방', '#eef6fb', ['#4fa3d8', '#ffffff'], '#2563c9', 1] };
 const KIND = KINDS[new URLSearchParams(location.search).get('k')] || ['사장할래', '#fff3dc', ['#e5483f', '#ffffff'], '#1b2a47'];
+{ const nm = (new URLSearchParams(location.search).get('n') || '').slice(0, 12); if (nm) KIND[0] = (KIND[0].includes(' ') ? KIND[0].split(' ')[0] + ' ' : '') + nm; }   // 게임에서 지은 가게 이름을 간판에 건다
 console.assert(Object.values(KINDS).every(k => k[2].length === 2 && /^#[0-9a-f]{6}$/.test(k[1]) && /^#[0-9a-f]{6}$/.test(k[3])), '업종 표 점검 실패');
 const shop = building(-7, 13, 9, 9, KIND[1], KIND[2], '#ffe08a');
 if (KIND[4] === 1) { add(6.3, 1.6, 8.2, 1.3, 3.2, 1, '#2b3350'); lit(6.3, 2.4, 8.72, 1, 1, .1, '#7fe0ff'); }   // 무인 매장: 사장 자리에 결제기
