@@ -709,7 +709,7 @@ const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
 const wkPick=()=>{ const r=rng([...WK()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,11)); return {area:IDX.areas[Math.floor(r()*IDX.areas.length)], item:KEYS[Math.floor(r()*KEYS.length)], k:r()}; };   // 주마다 모두에게 같은 동네·업종·매물
 const SAYS=['월세가 다 가져갔다','그래도 또 한다','배달 수수료가 무섭다','직원 월급날이 제일 빨리 온다','자리가 반이다','첫 달이 제일 길었다','흑자 한 번에 다 잊었다','회사가 그립다','다음엔 더 작게 연다','버티는 게 실력이다','사장은 아무나 하는 게 아니다','해 보길 잘했다'];
-const PLN={bang:'순위방',so:'소문',jw:'좌판',ju:'주막'};
+const PLN={bang:'순위방',so:'소문',ju:'주막'};
 const JERR={slow:'1분에 한 번만 말할 수 있다.',limit:'오늘은 말을 많이 했다. 내일 다시 온다.',link:'링크는 올릴 수 없다.',phone:'전화번호는 올릴 수 없다.',contact:'메신저 아이디나 연락처는 올릴 수 없다.',ad:'영업 글은 올릴 수 없다.',word:'거친 말은 올릴 수 없다.',ban:'이 기기는 글쓰기가 막혔다.',len:'120자까지 쓸 수 있다.'};
 let JR='top', J=null, JT='bang', JREF='', JSAY=-1, jTimer=0, jRaf=0, jWalk=[], jMe=0;
 const myCh=()=>stageOf()+'.'+CHAR.hair+'.'+CHAR.style+'.'+CHAR.shirt;
@@ -724,7 +724,7 @@ function jPeople(){ const seen={}, L=[], r=rng(77);
   jWalk=L.map((p,i)=>({...p,x:jWalk[i]?jWalk[i].x:r()*360,dir:r()<.5?-1:1,v:.012+r()*.018,ph:r()*6,y:Math.floor(r()*3)*5})); }
 function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight, dt=Math.min(60,ts-(jTick.l||ts)); jTick.l=ts;
   if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); } const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false;
-  const hr=new Date().getHours(), night=hr<6||hr>=19, by=h-30, K=Object.keys(PLN), cw=w/4, bw=Math.min(72,cw-14);
+  const hr=new Date().getHours(), night=hr<6||hr>=19, by=h-30, K=Object.keys(PLN), cw=w/K.length, bw=Math.min(72,cw-14);
   g.fillStyle=night?'#1d2a4a':'#bfe3ff'; g.fillRect(0,0,w,h); g.fillStyle=night?'#39405e':'#e9dcc0'; g.fillRect(0,by,w,h-by); g.fillStyle=night?'#2b3150':'#d3c19a'; g.fillRect(0,by,w,3);
   K.forEach((k,i)=>{ const x=Math.round(i*cw+cw/2), on=k===JT;
     g.fillStyle=on?'#fff6e3':night?'#cdbf9f':'#f1e4c8'; g.fillRect(x-bw/2,by-44,bw,44);
@@ -735,9 +735,9 @@ function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelR
   jWalk.forEach(p=>{ p.x+=p.v*p.dir*dt; p.ph+=dt*.012; if(p.x<-20) p.dir=1; if(p.x>w+20) p.dir=-1; drawChar(g,p.x,h-6-p.y,1.4,{stage:p.st,ph:p.ph,dir:p.dir,c:p.c}); });
   const tx=K.indexOf(JT)*cw+cw/2; jMe=jMe?jMe+(tx-jMe)*Math.min(1,dt/160):tx; drawChar(g,jMe,h-3,2,{stage:stageOf(),ph:Math.abs(tx-jMe)>2?ts*.012:0,dir:tx<jMe?-1:1});
   if(!RM) jRaf=requestAnimationFrame(jTick); }
-function feed(pl,ref){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=>p.pl===pl&&!hid[p.id]&&(ref==null||p.ref===ref));
-  return L.length?`<ul class="feed">${L.map(p=>{ const q=pl==='so'&&DL.find(d=>qid(d)===p.ref), lt=lastTxt(p.last);
-    return `<li>${chc(p.ch)}<div><b>${esc(p.nm)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:''}<p>${esc(p.t)}</p></div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
+function feed(){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=>!hid[p.id]);   // 어디서 썼든 주막 한 흐름에 모아 보여 준다
+  return L.length?`<ul class="feed">${L.map(p=>{ const q=p.pl==='so'&&DL.find(d=>qid(d)===p.ref), lt=lastTxt(p.last);
+    return `<li>${chc(p.ch)}<div><b>${esc(p.nm)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:p.pl==='bang'?'<em>순위 이야기</em>':''}<p>${esc(p.t)}</p></div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
     :'<p class="hint">아직 아무도 말을 꺼내지 않았다. 첫마디를 남겨 본다.</p>'; }
 // 순위 한 줄: 캐릭터, 이름, 업종과 동네, 기록
 const rkList=R=>`<ol class="rank">${R.map((r,i)=>{ const it=ITEMS[r.it], ar=r.a&&IDX.areas.find(a=>a.id===r.a);
@@ -749,24 +749,23 @@ const TAB={
     ${JR==='wk'?`<div class="box"><b>${w.area.n} ${it.ic} ${it.n}</b><p class="hint">모두 같은 자리, 같은 업종으로 겨룬다. 월요일마다 바뀐다.${my.wk===WK()?` 내 최고 월평균 ${won(my.avg)}.`:''}</p><button class="go" data-wkgo="1">이 자리에서 도전한다</button></div>`
       :`<p class="hint">${JR==='top'?'어느 자리든 한 판을 끝내면 오른다. 월요일에 새로 시작한다.':'지금까지 나온 가장 좋은 기록이다.'} 기준은 월평균 손익.</p>`}
     ${R.length?rkList(R):'<p class="hint">아직 기록이 없다. 지금 올리면 1등이다.</p>'}
-    <h3>순위방 앞에서 한마디</h3>${feed('bang',J.wk)}`; },
+    <button data-tab="ju">🍶 주막에서 떠들기</button>`; },
   so(){ const mv=lsGet('sim-votes',{}), seen=DL.filter(d=>mv[qid(d)]);
     return seen.map(d=>{ const q=qid(d), n=o=>(J.votes.find(v=>v.q===q&&v.o===o)||{n:0}).n, a=n('a'), b=n('b'), t=a+b, pa=t?Math.round(a/t*100):0;
       return `<div class="box"><b>${d.e||''} ${d.t}</b>${t?`<div class="vbar"><i style="flex:${a||.02}"></i><i style="flex:${b||.02}"></i></div><p class="hint">${d.a[0]} ${pa}% · ${d.b[0]} ${100-pa}% · 사장 ${t}명</p>`:'<p class="hint">아직 집계가 없다.</p>'}
         <p class="hint">나는 "${d[mv[q]][0]}" 쪽을 골랐다.</p><button data-ref="${q}">이 일에 한마디</button></div>`; }).join('')
-      +`<p class="hint">${seen.length?'':'장사를 하다 갈림길을 만나면 여기에 소문이 돈다. '}아직 안 겪은 일 ${DL.length-seen.length}개</p><h3>소문에 한마디</h3>${feed('so')}`; },
+      +`<p class="hint">${seen.length?'':'장사를 하다 갈림길을 만나면 여기에 소문이 돈다. '}아직 안 겪은 일 ${DL.length-seen.length}개</p>`; },
   jw(){ const x=lsGet('sim-alley',[])[0], st=lsGet('sim-stamps',{});
     const mine=!x?'<p class="hint">한 판을 끝내면 내 좌판을 펼 수 있다.</p>'
       :x.rid?`<p class="hint">내 좌판을 펴 놓았다. ${lastTxt(myLast())} · 등급 ${x.g}</p>`
-      :`<b>내 좌판</b><p class="hint">${lastTxt(myLast())} · 등급 ${x.g} · 월평균 ${won(x.avg)}</p><div class="says">${SAYS.map((t,i)=>`<button data-say="${i}" class="${JSAY===i?'sel':''}">${t}</button>`).join('')}</div>
+      :`<b>내 좌판</b><p class="hint">${lastTxt(myLast())} · 등급 ${x.g} · 월평균 ${won(x.avg)}</p><details ${JSAY>=0?'open':''}><summary>${JSAY>=0?'"'+SAYS[JSAY]+'"':'한마디 고르기 (안 골라도 된다)'}</summary><div class="says" style="margin-top:6px">${SAYS.map((t,i)=>`<button data-say="${i}" class="${JSAY===i?'sel':''}">${t}</button>`).join('')}</div></details>
         <button class="go" id="jleave">좌판을 편다</button><p class="hint">업종, 등급, 버틴 기간, 한마디가 공개된다.</p>`;
-    return `<div class="box">${mine}</div><h3>펼쳐진 좌판</h3>${J.stalls.length?`<ul class="ghost">${J.stalls.map(g=>{ const ar=IDX.areas.find(a=>a.id===g.a), it=ITEMS[g.it]; if(!ar||!it) return '';
-      return `<li class="${g.d?'dead':''}"><span class="ic">${it.ic}</span><span class="nm">${esc(g.nm)} · ${ar.n} ${it.n}</span><small>${gLine({dead:g.d,m:g.m,gr:g.g,avg:g.avg})}${g.say>=0&&SAYS[g.say]?' · "'+SAYS[g.say]+'"':''}</small><button data-stamp="r${g.id}" class="${st['r'+g.id]?'on':''}" aria-label="응원 도장">👍 ${g.st}</button></li>`; }).join('')}</ul>`:'<p class="hint">아직 펼쳐진 좌판이 없다.</p>'}
-      <h3>좌판 구경하며 한마디</h3>${feed('jw')}`; },
+    return `<div class="box">${mine}</div><h3>떠드는 글</h3>${feed()}<h3>걸린 좌판</h3>${J.stalls.length?`<ul class="ghost">${J.stalls.map(g=>{ const ar=IDX.areas.find(a=>a.id===g.a), it=ITEMS[g.it]; if(!ar||!it) return '';
+      return `<li class="${g.d?'dead':''}"><span class="ic">${it.ic}</span><span class="nm">${esc(g.nm)} · ${ar.n} ${it.n}</span><small>${gLine({dead:g.d,m:g.m,gr:g.g,avg:g.avg})}${g.say>=0&&SAYS[g.say]?' · "'+SAYS[g.say]+'"':''}</small><button data-stamp="r${g.id}" class="${st['r'+g.id]?'on':''}" aria-label="응원 도장">👍 ${g.st}</button></li>`; }).join('')}</ul>`:'<p class="hint">아직 펼쳐진 좌판이 없다.</p>'}`; },
   ju(){ return `<details class="rules"><summary>거리 규칙</summary><ol><li>가맹 모집, 대출·투자 권유, 컨설팅 영업 글은 바로 지운다.</li><li>실제 건물, 임대인, 매장을 특정해 비난하지 않는다.</li><li>게임 숫자는 공공자료 기반 추정이다. 계약 판단은 본인이 한다.</li><li>망한 이야기를 환영한다.</li></ol>
-      <p class="hint">글에는 자동으로 붙은 이름, 캐릭터, 마지막 판 결과만 같이 보인다. 문제 글은 신고를 누른다. 세 사람이 신고하면 가려진다.</p></details>${feed('ju')}`; } };
+      <p class="hint">글에는 자동으로 붙은 이름, 캐릭터, 마지막 판 결과만 같이 보인다. 문제 글은 신고를 누른다. 세 사람이 신고하면 가려진다.</p></details>${TAB.jw()}`; } };
 function paintBody(){ $('jme').textContent=J&&J.me?'나는 '+J.me:''; $('jb').innerHTML=J?TAB[JT]():'<p class="hint">거리 소식을 불러오는 중이다.</p>'; paintChars(); }
-function paintCompose(){ const q=JREF&&DL.find(d=>qid(d)===JREF);
+function paintCompose(){ if(JT!=='ju'){ $('jc').innerHTML=''; return; } const q=JREF&&DL.find(d=>qid(d)===JREF);
   $('jc').innerHTML=CHAR.runs<1?'<p class="hint">한 판을 끝까지 해 본 사장만 말할 수 있다. 구경은 누구나 한다.</p>'
     :`${q?`<small class="hint">「${q.t}」에 대해 쓴다 <button data-ref="">취소</button></small>`:''}${JT==='ju'?`<details><summary class="hint">고르는 한마디</summary><div class="says" style="margin-top:6px">${SAYS.map(t=>`<button data-quick="${t}">${t}</button>`).join('')}</div></details>`:''}
       <form id="jf"><input id="jt" maxlength="120" placeholder="${PLN[JT]}에 한마디 (120자)" autocomplete="off" aria-label="한마디"><button class="go">말한다</button></form><small class="hint" id="jm"></small>`; }
@@ -774,18 +773,18 @@ function paintJeo(){ $('jtabs').innerHTML=Object.keys(PLN).map(k=>`<button data-
 function openJeo(tab){ JT=tab||JT; JREF=''; $('jeo').hidden=false; document.body.style.overflow='hidden'; ev('jeo'); jPeople(); paintJeo(); loadStreet(); clearInterval(jTimer); jTimer=setInterval(loadStreet,20000); cancelAnimationFrame(jRaf); jTick.l=0; jRaf=requestAnimationFrame(jTick); }
 function closeJeo(){ $('jeo').hidden=true; document.body.style.overflow=''; clearInterval(jTimer); cancelAnimationFrame(jRaf); }
 async function say(t){ const m=$('jm'); if(!t.trim()||say.busy) return; say.busy=1; m.textContent='보내는 중';
-  const j=await post('/post',{pl:JT, ref:JT==='bang'?(J?J.wk:WK()):JT==='so'?JREF:'', t, ch:myCh(), last:myLast()}); say.busy=0;
+  const j=await post('/post',{pl:JREF?'so':'ju', ref:JREF, t, ch:myCh(), last:myLast()}); say.busy=0;
   if(j&&j.id){ JREF=''; paintCompose(); await loadStreet(); const f=$('jb').querySelector('.feed'); if(f) f.scrollIntoView({block:'nearest'}); }
   else m.textContent=JERR[j&&j.error]||'보내지 못했다. 잠시 뒤 다시 해 본다.'; }
 function wkGo(){ const w=wkPick(); closeJeo(); fresh(); CH={wk:WK(), area:w.area.id, item:w.item, k:w.k}; ev('wk'); setItem(w.item); S.area=w.area.id; loadArea(); }
-$('jst').addEventListener('click', e => { const r=e.target.getBoundingClientRect(); JT=Object.keys(PLN)[clamp(Math.floor((e.clientX-r.left)/r.width*4),0,3)]; JREF=''; paintJeo(); });
+$('jst').addEventListener('click', e => { const r=e.target.getBoundingClientRect(); JT=Object.keys(PLN)[clamp(Math.floor((e.clientX-r.left)/r.width*Object.keys(PLN).length),0,Object.keys(PLN).length-1)]; JREF=''; paintJeo(); });
 $('jeo').addEventListener('submit', e => { e.preventDefault(); say($('jt').value); });
 $('jeo').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
   if(b.id==='jx') return closeJeo();
   if(b.dataset.tab){ JT=b.dataset.tab; JREF=''; return paintJeo(); }
   if(b.dataset.jr){ JR=b.dataset.jr; return paintBody(); }
   if(b.dataset.wkgo) return wkGo();
-  if(b.dataset.ref!=null){ JREF=b.dataset.ref; paintCompose(); const t=$('jt'); if(t) t.focus(); return; }
+  if(b.dataset.ref!=null){ JREF=b.dataset.ref; if(JREF&&JT!=='ju'){ JT='ju'; paintJeo(); } else paintCompose(); const t=$('jt'); if(t) t.focus(); return; }
   if(b.dataset.say){ JSAY=JSAY===+b.dataset.say?-1:+b.dataset.say; return paintBody(); }
   if(b.dataset.quick) return say(b.dataset.quick);
   if(b.dataset.rep){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='한 번 더 누르면 신고'; return; }   // 실수로 누른 신고를 막는다
@@ -1343,7 +1342,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
-  if(b.id==='jeo1') return openJeo('bang'); if(b.id==='jeo5') return openJeo('jw'); if(b.id==='rank5'){ JR='top'; return openJeo('bang'); } if(b.dataset.wkgo) return wkGo();
+  if(b.id==='jeo1') return openJeo('bang'); if(b.id==='jeo5') return openJeo('ju'); if(b.id==='rank5'){ JR='top'; return openJeo('bang'); } if(b.dataset.wkgo) return wkGo();
   if(b.dataset.try){ setItem(b.dataset.try); prep(); render(); return draw(); }
   if(b.id==='share'){ const t=S.share, done=()=>{ b.textContent='복사했다. 붙여 넣어 보내면 된다'; }, fb=()=>{ const a=$('sharet'); a.hidden=false; a.value=t; a.focus(); a.select(); b.textContent='아래 글을 길게 눌러 복사한다'; };
     try{ navigator.clipboard.writeText(t).then(done,fb); }catch(e){ fb(); } return; }
