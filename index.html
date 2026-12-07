@@ -109,13 +109,10 @@ ul.why{margin:0;padding-left:18px;font-size:14px;display:flex;flex-direction:col
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right} th:first-child,td:first-child{text-align:left} th{color:var(--sub);font-weight:500}
 .tw{overflow-x:auto}
-a.uf{display:grid;gap:10px;text-decoration:none;background:#E6007E;color:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 0 #B80065}
-a.uf .ufa{font-size:12px;opacity:.85;letter-spacing:.04em}
-a.uf b{font-family:var(--display);font-size:22px;line-height:1.3}
-a.uf .ufc{display:flex;flex-wrap:wrap;gap:6px}
-a.uf .ufc i{font-style:normal;font-size:13px;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 10px}
-a.uf .ufg{background:#fff;color:#B80065;border-radius:10px;padding:12px;text-align:center;font-weight:700;font-size:16px}
-a.uf small{font-size:12px;opacity:.85;line-height:1.45}
+a.uf{display:flex;align-items:center;gap:6px;text-decoration:none;background:#E6007E;color:#fff;border-radius:10px;padding:10px;font-size:12.8px;white-space:nowrap}
+a.uf i{font-style:normal;font-size:10.5px;border:1px solid rgba(255,255,255,.6);border-radius:4px;padding:1px 4px;flex:none}
+a.uf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+a.uf em{font-style:normal;flex:none}
 a.cta{display:block;text-align:center;text-decoration:none;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px;font-family:var(--display);font-size:17px}
 details{font-size:13px;color:var(--sub)} details summary{cursor:pointer;color:var(--ink)}
 details ul{margin:6px 0 0;padding-left:18px} details ul.chk{padding-left:0}
@@ -1295,12 +1292,7 @@ function render(){
     <h3>숫자로 본 근거</h3><ul class="why">${why.map(w=>`<li>${w}</li>`).join('')}</ul></details>
     <details class="more"><summary>실전 노트: 계약 전에 볼 것, 개업 전에 할 일</summary><ul class="chk">${checks(s).map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul><ul>${todo().map(t=>`<li>${t}</li>`).join('')}</ul></details>
     <button id="again">업종과 동네부터 다시 고른다</button>
-    <a class="uf" href="https://ufleet.co.kr/?utm_source=jari-sim&utm_medium=game&utm_content=result-ad" target="_blank" rel="noopener">
-      <span class="ufa">광고 · 유플릿</span>
-      <b>진짜 가게를 열 때는<br>포스기 값을 내지 마세요</b>
-      <span class="ufc"><i>포스기 또는 CCTV 0원</i><i>카드단말기 0원</i><i>기본 설치비 0원</i><i>상품권 최대 30만원</i></span>
-      <span class="ufg">내 가게 혜택 확인하기 →</span>
-      <small>LG U+ 인터넷+전화 개통 시. 포스기와 CCTV는 둘 중 하나. 자세한 조건은 상담 때 안내.</small></a>${history()}`;
+    <a class="uf" href="https://ufleet.co.kr/?utm_source=jari-sim&utm_medium=game&utm_content=result-ad" target="_blank" rel="noopener"><i>광고</i><span><b>유플릿</b> 인터넷+전화 개통 시 포스기 또는 CCTV 0원</span><em>›</em></a>${history()}`;
     paintMonth(); }
   if(S.phase>1) P.insertAdjacentHTML('beforeend', `<details><summary>이 게임이 쓰는 가정</summary><ul>
     <li>출발점은 그 상권 ${IT.n} 한 곳의 월 매장 매출(서울시 상권분석서비스, 최근 4개 분기 평균)이다. 요일별·분기별 증감도 같은 자료의 실제 비율이다. 경기·인천은 서울 역세권 ${IDX.areas.filter(x=>x.sido==='서울').length}곳 평균으로 추정했다.</li>
