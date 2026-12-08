@@ -664,7 +664,8 @@ function drawScene(dt){ const c=$('scene'); if(!c) return;
   if(von){ const nt=!RM&&Math.sin(Math.PI*2*((performance.now()/14000)%1)-.6)<-.2, sp=Math.max(S.speed?1:0,Math.min(S.speed,3)), key=sp+'|'+nt, post=m=>VOXW.postMessage(m,location.origin);
     if(vf.dataset.k!==key){ vf.dataset.k=key; post({t:'state',speed:sp,night:nt}); }
     if(scene.length){ post({t:'spawn',n:scene.filter(o=>!o.r).length,del:scene.some(o=>o.r)}); scene=[]; }
-    pops.slice(-2).forEach(q=>post({t:'pop',v:q.v,k:q.k})); pops=[]; return; }   // 한꺼번에 몰리면 마지막 둘만 띄운다 const g=c.getContext('2d'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
+    pops.slice(-2).forEach(q=>post({t:'pop',v:q.v,k:q.k})); pops=[]; return; }   // 한꺼번에 몰리면 마지막 둘만 띄운다
+  const g=c.getContext('2d'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight;
   if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); }
   g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false;
   const now=performance.now(), day=RM?.5:(now/14000)%1, light=Math.max(0,Math.sin(Math.PI*2*day-.6))*.9+.1, gy=h-24, mx=Math.round(w/2), run=dt*Math.max(S.speed?1:0,Math.min(S.speed,3))/1000;
@@ -1042,7 +1043,7 @@ function loop(ts){ if(S.phase!==4) return; const dt=Math.min(100,ts-(S.last||ts)
   if(S.speed>0 && !S.ask && !S.pick){ S.acc+=dt*S.speed; while(S.acc>=240 && S.phase===4){ S.acc-=240; stepDay(); } }
   walkers.forEach(w => w.t+=dt/1400*Math.max(1,S.speed)); walkers=walkers.filter(w => w.t<1);
   floaters.forEach(f => f.t+=dt/1100); floaters=floaters.filter(f => f.t<1);
-  drawScene(dt);
+  try{ drawScene(dt); }catch(e){ console.error(e); }   // 풍경 그림이 탈 나도 장사는 계속 돈다
   if(S.phase===4){ paintDay(); draw(); requestAnimationFrame(loop); } }
 const shopName=()=>((S&&S.sname)||'').trim()||(CHAR.name?CHAR.name+'네 ':'우리 ')+IT.n;
 function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
