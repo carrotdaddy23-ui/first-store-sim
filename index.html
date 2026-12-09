@@ -39,7 +39,7 @@ header p{margin:2px 0 0;color:var(--sub);font-size:14px}
 .spots.two{display:grid;grid-template-columns:1fr 1fr} .spots.two .spot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;min-width:0} .spots.two .spot .no{display:none} .spots.two .spot small{font-size:11.5px}
 .nbr{display:flex;gap:4px;align-items:center} .nbr input[type=range]{flex:1;min-width:0} .nbr input[type=number]{width:74px;padding:6px 4px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .nbr button{padding:6px 8px;min-width:34px}
 .cust{display:grid;gap:12px;padding-top:10px} .hexa{display:block;width:100%;max-width:260px;margin:0 auto}
-.dc{font-style:normal;margin-left:3px} .wn{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.own{margin:4px 0;font-weight:600} .dc{font-style:normal;margin-left:3px} .wn{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:0 5px;margin-left:4px;white-space:nowrap}
 .fwk{margin:12px 0 4px;font-family:var(--display);font-weight:400;font-size:16px} .epm{padding:1px 6px;font-size:12px;min-height:0}
 .myrk{margin:6px 0;font-family:var(--display);font-size:17px} .myrk.dn{color:var(--bad)} .myrk small,.rk small{display:block;font-family:var(--body,inherit);font-size:12.5px;color:var(--sub);margin-top:2px}
 .app[data-ph="1"] .panel h2{font-size:26px}
@@ -796,12 +796,12 @@ $('shv').addEventListener('click', e=>{ const id=e.target.id; if(id==='shv'||id=
 function spotTalk(s){ const k=epKey(AREA.id,s.no), E=s.eps||[];
   return `<div class="box"><b>이 자리 이야기</b>${E.length?`<ul class="ghost">${E.slice(0,5).map(e=>`<li class="${e.d?'dead':''}"><span class="ic">${ITEMS[e.it].ic}</span><span class="nm">${esc(e.nm)} · ${ITEMS[e.it].n} <span class="tag real">실제 플레이</span></span><button data-ep="${e.id}">기록 보기</button><small>${e.d?e.m+'개월 만에 폐업':e.m+'개월 · 등급 '+e.g+' · 월평균 '+won(e.avg)}</small></li>`).join('')}</ul>`:''}
     ${feed(p=>(p.pl==='sp'&&p.ref===k)||(p.ep&&epKey(p.ea,p.eno)===k), '아직 이 자리를 두고 나온 말이 없다.')}<button data-spk="${k}">이 자리에 대해 묻거나 말한다</button></div>`; }
-async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=await (await fetch(API+'/alley?a='+a.id)).json(); }catch(e){} if(!j||!j.shops||AREA!==a) return;
+async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=await (await fetch(API+'/alley?a='+a.id+'&dev='+DEV)).json(); }catch(e){} if(!j||!j.shops||AREA!==a) return;
   const mine=new Set(lsGet('sim-alley',[]).map(x=>x.rid).filter(Boolean));
   SPOTS.forEach(p=>p.g=p.g.filter(g=>!g.real));
   j.shops.slice().reverse().forEach(x => { if(mine.has(x.id)||!ITEMS[x.it]) return; const sp=SPOTS.find(p=>String(p.no)===x.no);
     if(sp) sp.g.splice(sp.g[0]&&sp.g[0].me?1:0, 0, {it:x.it, nm:x.nm, gr:x.g, m:x.m, dead:x.d, avg:x.avg, st:x.st, id:'r'+x.id, real:1}); });   // 실제 가게는 가상 기록보다 앞에 둔다
-  SPOTS.forEach(p=>p.eps=(j.eps||[]).filter(e=>e.no===String(p.no)&&ITEMS[e.it]));
+  SPOTS.forEach(p=>{ p.eps=(j.eps||[]).filter(e=>e.no===String(p.no)&&ITEMS[e.it]); p.own=(j.own||[]).find(o=>o.no===String(p.no)&&ITEMS[o.it])||null; });
   a.alley={total:j.total, alive:j.alive}; if(S.phase===2){ render(); draw(); } }
 /* 저잣거리: 모든 사장이 만나는 큰길. 방(이번 주 도전 자리), 소문(갈림길 선택), 좌판(결산 구경), 주막(떠드는 곳).
    공유 주소에서만 열린다. 이름은 서버가 붙이고, 한 판 이상 결산한 사람만 글을 쓴다. 거리의 행인 일부는 빈 거리를 채우는 가상의 사람이고 말하지 않는다 */
@@ -1210,6 +1210,12 @@ function hexa(s){ const mm=f=>{ const v=SPOTS.map(f), lo=Math.min(...v), hi=Math
   return `<svg class="hexa" viewBox="0 0 180 150" role="img" aria-label="이 자리 여섯 가지 점수">${[1,.5].map(k=>`<polygon points="${ax.map((_,i)=>pt(i,50*k)).join(' ')}" fill="none" stroke="var(--line)"/>`).join('')}
     <polygon points="${ax.map(([,v],i)=>pt(i,50*clamp(v,.12,1))).join(' ')}" fill="var(--accent)" fill-opacity=".35" stroke="var(--accent)" stroke-width="2"/>
     ${ax.map(([t],i)=>{ const [x,y]=pt(i,64).split(','); return `<text x="${x}" y="${+y+3}" font-size="9" text-anchor="middle" fill="var(--sub)">${t}</text>`; }).join('')}</svg><p class="hint" style="text-align:center">이 동네 매물끼리 견준 값이다.</p>`; }
+// 자리 주인: 이 매물에서 1년을 버틴 판 가운데 월평균이 가장 높은 사장
+const ownBox=s=>{ const o=s.own; return `<div class="box"><b>👑 이 자리 주인</b>${o?`<p class="own">${esc(o.nm)}${o.me?' (나)':''} · ${ITEMS[o.it].ic} ${esc(o.sh||ITEMS[o.it].n)} · 월평균 ${won(o.avg)} <button class="epm" data-ep="${o.id}">📼 기록</button></p><p class="hint">${o.me?'내가 주인이다. 누가 이 기록을 넘으면 첫 화면에서 알려 준다.':'어느 업종이든 1년을 버티고 월평균 '+won(o.avg)+'을 넘기면 주인이 바뀐다.'}</p>`:'<p class="hint">아직 주인이 없다. 여기서 1년을 버티면 첫 주인이 된다.</p>'}</div>`; };
+const ownKey=(a,no)=>a+'|'+no;
+function myOwn(){ if(!J||!J.own) return ''; const st=lsGet('sim-own',{}), now={}; J.own.forEach(o=>{ now[ownKey(o.a,o.no)]=1; st[ownKey(o.a,o.no)]={it:o.it,avg:o.avg}; }); lsSet('sim-own',st);
+  const lost=Object.keys(st).filter(k=>!now[k]&&IDX.areas.some(a=>a.id===k.split('|')[0])&&ITEMS[st[k].it]);
+  return (J.own.length?`<p class="hint">👑 내가 주인인 자리 <b>${J.own.length}곳</b></p>`:'')+lost.slice(0,3).map(k=>{ const a=IDX.areas.find(x=>x.id===k.split('|')[0]); return `<p class="myrk dn">📉 ${a.n} ${ITEMS[st[k].it].n} 자리를 뺏겼다<small>내 기록은 월평균 ${won(st[k].avg)}이었다.</small></p><button data-own="${k}">되찾으러 간다</button>`; }).join(''); }
 function pick(i){ sel=i; render(); const s=SPOTS[i]; fly(s.p[0]*.6, s.p[1]*.6, Math.max(VT.z, home()*1.25)); }
 function setv(k,v){ S[k]=v; if(S.phase===3) render(); else paintCtl(); }
 const range=(id,lab,k,min,max,step,show)=>`<div class="field"><label for="${id}">${lab}<b id="${id}v">${show(S[k])}</b></label><div class="nbr"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${S[k]}" data-k="${k}">${k==='pp'?'':`<button data-nb="${id}:-5" aria-label="5만 원 내림">▼</button><input type="number" id="${id}n" data-nk="${id}" min="${min}" max="${max}" step="5" value="${S[k]}" inputmode="numeric" aria-label="${lab} 만 원"><button data-nb="${id}:5" aria-label="5만 원 올림">▲</button>`}</div></div>`;
@@ -1244,7 +1250,7 @@ function render(){
     <div class="pk"><span>머리색</span><div>${HAIR.map((c,i)=>`<button data-cv="hair:${i}" class="${CHAR.hair===i?'sel':''}" style="background:${c}" aria-label="머리색 ${i+1}"></button>`).join('')}</div></div>
     <div class="pk"><span>옷 색</span><div>${SHIRT.map((c,i)=>`<button data-cv="shirt:${i}" class="${CHAR.shirt===i?'sel':''}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('')}</div></div>
     <div class="box me">${evoStrip()}${CHAR.runs?`<p class="hint">지금까지 ${CHAR.runs}판</p>`:''}</div>
-    ${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
+    ${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
     `,'','',`<h2>무엇을 열까</h2>
     <div class="items">${KEYS.map(k=>`<button data-item="${k}" class="${k===S.item?'sel':''} ${ITEMS[k].un?'un':''}"><b>${ITEMS[k].ic}</b>${ITEMS[k].n}</button>`).join('')}</div>
     ${meter()}<p class="hint">${IT.d.split('. ')[0].replace(/([^.])$/,'$1.')}</p>
@@ -1278,6 +1284,7 @@ function render(){
       <dt>건물 <span class="tag real">실매물</span></dt><dd>${s.use.replace('근린생활시설','근생')||'-'}${s.yr?' · '+s.yr+'년':''}</dd>
       <dt>매물번호</dt><dd>${s.no}</dd></dl>
       <p class="surv">${Array.from({length:10},(_,i)=>`<i class="${i<Math.round(s.cl/10)?'x':''}"></i>`).join('')}<span>이 상권 ${IT.px?'비슷한 업종':IT.n} 10곳 중 ${Math.round(s.cl/10)}곳이 1년 안에 문을 닫는다</span></p>
+      ${CAN?ownBox(s):''}
       ${s.g.length?`<div class="box"><b>이 자리를 먼저 거쳐 간 사장들</b><ul class="ghost">${s.g.map(g=>{ const on=lsGet('sim-stamps',{})[g.id]?1:0; return `<li class="${g.dead?'dead':''}"><span class="ic">${ITEMS[g.it].ic}</span><span class="nm">${g.nm} · ${ITEMS[g.it].n}${g.real?' <span class="tag real">실제</span>':''}</span>
         ${g.me?'<span></span>':`<button data-stamp="${g.id}" class="${on?'on':''}">응원 ${g.st+(g.real?0:on)}</button>`}<small>${gLine(g)}</small></li>`; }).join('')}</ul>
         ${s.g[0].it!==S.item?`<button data-try="${s.g[0].it}">나도 ${ITEMS[s.g[0].it].n}으로 이 자리에 도전한다</button>`:''}
@@ -1390,7 +1397,7 @@ function render(){
     S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}</span></p></div>
-    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}
+    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b></div>
@@ -1483,6 +1490,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
+  if(b.dataset.own){ const k=b.dataset.own, st=lsGet('sim-own',{}), o=st[k]; delete st[k]; lsSet('sim-own',st); fresh(); if(o&&ITEMS[o.it]) setItem(o.it); S.area=k.split('|')[0]; return loadArea(); }
   if(b.id==='jeo1') return openJeo('bang'); if(b.id==='jeo5') return openJeo('ju'); if(b.id==='rank5'){ JR='top'; return openJeo('bang'); } if(b.dataset.wkgo) return wkGo();
   if(b.dataset.try){ setItem(b.dataset.try); prep(); render(); return draw(); }
   if(b.id==='share'){ ev('share'); const t=S.share, done=()=>{ b.textContent='복사했다. 붙여 넣어 보내면 된다'; }, fb=()=>{ const a=$('sharet'); a.hidden=false; a.value=t; a.focus(); a.select(); b.textContent='아래 글을 길게 눌러 복사한다'; };
