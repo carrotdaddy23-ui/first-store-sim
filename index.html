@@ -39,6 +39,7 @@ header p{margin:2px 0 0;color:var(--sub);font-size:14px}
 .spots.two{display:grid;grid-template-columns:1fr 1fr} .spots.two .spot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;min-width:0} .spots.two .spot .no{display:none} .spots.two .spot small{font-size:11.5px}
 .nbr{display:flex;gap:4px;align-items:center} .nbr input[type=range]{flex:1;min-width:0} .nbr input[type=number]{width:74px;padding:6px 4px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .nbr button{padding:6px 8px;min-width:34px}
 .cust{display:grid;gap:12px;padding-top:10px} .hexa{display:block;width:100%;max-width:260px;margin:0 auto}
+.dc{font-style:normal;margin-left:3px} .wn{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:0 5px;margin-left:4px;white-space:nowrap}
 .fwk{margin:12px 0 4px;font-family:var(--display);font-weight:400;font-size:16px} .epm{padding:1px 6px;font-size:12px;min-height:0}
 .myrk{margin:6px 0;font-family:var(--display);font-size:17px} .myrk.dn{color:var(--bad)} .myrk small,.rk small{display:block;font-family:var(--body,inherit);font-size:12.5px;color:var(--sub);margin-top:2px}
 .app[data-ph="1"] .panel h2{font-size:26px}
@@ -785,7 +786,7 @@ function shareCard(){ const c=$('shc'), g=c.getContext('2d'), W=1080, H=1350, r=
   g.fillStyle='#fff'; rr(60,860,960,330,36); g.fill(); g.lineWidth=6; g.strokeStyle='#1b2a47'; g.stroke();
   g.fillStyle='#5a6478'; g.font='400 44px '+F; g.fillText(AREA.n+' · '+IT.n+' · '+(S.dead?n+'개월 만에 폐업':n+'개월'),W/2,930);
   g.fillStyle=r.avg<0?'#c2332f':'#1f9d55'; fit('월평균 '+won(r.avg),120,880); g.fillText('월평균 '+won(r.avg),W/2,1040);
-  g.fillStyle='#1b2a47'; g.font='400 44px '+F; g.fillText(S.rk?'이번 주 '+S.rk.total+'명 중 '+S.rk.pos+'위 · '+(CHAR.name||'이름 없는')+' 사장':(CHAR.name||'이름 없는')+' 사장 · Lv.'+lvOf(CHAR.xp)+' '+STN[stageOf()],W/2,1140);
+  g.fillStyle='#1b2a47'; g.font='400 44px '+F; g.fillText(S.rk?((DCT[((J&&J.mine&&J.mine.dc)||'')[0]]||[''])[0])+'이번 주 '+S.rk.total+'명 중 '+S.rk.pos+'위 · '+(CHAR.name||'이름 없는')+' 사장':(CHAR.name||'이름 없는')+' 사장 · Lv.'+lvOf(CHAR.xp)+' '+STN[stageOf()],W/2,1140);
   g.fillStyle='#1b2a47'; g.font='400 46px '+F; g.fillText('그럼에도불구하고사장할래',W/2,1250); g.fillStyle='#5a6478'; g.font='400 30px '+F; g.fillText(SHARE.replace('https://','').replace(/\/$/,''),W/2,1305); }
 async function shareGo(save){ ev('share'); const blob=await new Promise(r=>$('shc').toBlob(r,'image/png')); if(!blob) return; const f=new File([blob],'sajang.png',{type:'image/png'});
   if(!save&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f], text:S.share}); }catch(e){} return; }
@@ -811,6 +812,7 @@ const wkPick=()=>{ const r=rng([...WK()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,11
 const SAYS=['월세가 다 가져갔다','그래도 또 한다','배달 수수료가 무섭다','직원 월급날이 제일 빨리 온다','자리가 반이다','첫 달이 제일 길었다','흑자 한 번에 다 잊었다','회사가 그립다','다음엔 더 작게 연다','버티는 게 실력이다','사장은 아무나 하는 게 아니다','해 보길 잘했다'];
 const PLN={bang:'순위방',so:'소문',ju:'주막'};
 const JERR={limit:'오늘은 말을 많이 했다. 내일 다시 온다.',link:'링크는 올릴 수 없다.',phone:'전화번호는 올릴 수 없다.',contact:'메신저 아이디나 연락처는 올릴 수 없다.',ad:'영업 글은 올릴 수 없다.',word:'거친 말은 올릴 수 없다.',ban:'이 기기는 글쓰기가 막혔다.',len:'120자까지 쓸 수 있다.'};
+const CROWN=30;   // 캐릭터 발에서 머리 위까지(배율 1일 때)
 let JR='top', J=null, JT='bang', JREF='', JSAY=-1, jTimer=0, jRaf=0, jWalk=[], jMe=0;
 const myCh=()=>stageOf()+'.'+CHAR.hair+'.'+CHAR.style+'.'+CHAR.shirt;
 const myLast=()=>{ const x=lsGet('sim-alley',[])[0]; return x&&ITEMS[x.it]&&/^[a-z]{2,20}$/.test(x.a)?x.it+'.'+x.a+'.'+x.m+'.'+(x.d?1:0):''; };
@@ -819,7 +821,7 @@ const ago=ts=>{ const m=Math.floor((Date.now()-ts)/60e3); return m<1?'방금':m<
 const chc=ch=>{ const [st,h,sy,sh]=ch.split('.').map(Number); return chv(st,1,'',0,(h%HAIR.length)+'.'+sy+'.'+(sh%SHIRT.length)); };
 async function loadStreet(){ if(!CAN||document.hidden) return; try{ const j=await (await fetch(API+'/street?dev='+DEV)).json(); if(j&&j.posts){ const ch=JSON.stringify(j)!==JSON.stringify(J); J=j; if(ch&&!$('jeo').hidden){ jPeople(); paintBody(); } if(ch&&S&&S.phase===1&&SEQ[S.p1||0]===0) render(); const e5=$('rk5'); if(e5&&S&&S.rk) e5.innerHTML=rkTxt(); } }catch(e){} }
 function jPeople(){ const seen={}, L=[], r=rng(77);
-  (J?[...J.posts,...(J.top||[]),...J.rank]:[]).forEach(p=>{ if(seen[p.nm]||L.length>=8) return; seen[p.nm]=1; const [st,h,sy,sh]=p.ch.split('.').map(Number); L.push({st,c:{hair:h%HAIR.length,style:sy,shirt:sh%SHIRT.length}}); });
+  (J?[...J.posts,...(J.top||[]),...J.rank]:[]).forEach(p=>{ if(seen[p.nm]||L.length>=8) return; seen[p.nm]=1; const [st,h,sy,sh]=p.ch.split('.').map(Number); L.push({st,dc:p.dc||'',c:{hair:h%HAIR.length,style:sy,shirt:sh%SHIRT.length}}); });
   while(L.length<6) L.push({st:1+Math.floor(r()*3),c:{hair:Math.floor(r()*HAIR.length),style:Math.floor(r()*3),shirt:Math.floor(r()*SHIRT.length)}});
   jWalk=L.map((p,i)=>({...p,x:jWalk[i]?jWalk[i].x:r()*360,dir:r()<.5?-1:1,v:.012+r()*.018,ph:r()*6,y:Math.floor(r()*3)*5})); }
 function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight, dt=Math.min(60,ts-(jTick.l||ts)); jTick.l=ts;
@@ -832,20 +834,24 @@ function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelR
     g.fillStyle=['#c2332f','#3f8fe0','#4fb06a','#9a6be0'][i]; g.fillRect(x-bw/2-4,by-56,bw+8,14); g.fillStyle='#fff'; for(let q=8;q<bw;q+=16) g.fillRect(x-bw/2-4+q,by-56,8,14);
     if(on){ g.fillStyle='#f2a900'; g.fillRect(x-bw/2-4,by-1,bw+8,4); }
     g.font='400 '+(on?18:15)+'px Jua, sans-serif'; g.textAlign='center'; g.fillStyle=on?(night?'#ffd84a':'#a35a00'):night?'#fff':'#3b2f2f'; g.fillText(PLN[k],x,by-63); });
-  jWalk.forEach(p=>{ p.x+=p.v*p.dir*dt; p.ph+=dt*.012; if(p.x<-20) p.dir=1; if(p.x>w+20) p.dir=-1; drawChar(g,p.x,h-6-p.y,1.4,{stage:p.st,ph:p.ph,dir:p.dir,c:p.c}); });
-  const tx=K.indexOf(JT)*cw+cw/2; jMe=jMe?jMe+(tx-jMe)*Math.min(1,dt/160):tx; drawChar(g,jMe,h-3,2,{stage:stageOf(),ph:Math.abs(tx-jMe)>2?ts*.012:0,dir:tx<jMe?-1:1});
+  jWalk.forEach(p=>{ p.x+=p.v*p.dir*dt; p.ph+=dt*.012; if(p.x<-20) p.dir=1; if(p.x>w+20) p.dir=-1; drawChar(g,p.x,h-6-p.y,1.4,{stage:p.st,ph:p.ph,dir:p.dir,c:p.c}); if(DCT[(p.dc||'')[0]]){ g.font='13px sans-serif'; g.textAlign='center'; g.fillText(DCT[p.dc[0]][0],p.x,h-6-p.y-CROWN*1.4); } });
+  const tx=K.indexOf(JT)*cw+cw/2; jMe=jMe?jMe+(tx-jMe)*Math.min(1,dt/160):tx; drawChar(g,jMe,h-3,2,{stage:stageOf(),ph:Math.abs(tx-jMe)>2?ts*.012:0,dir:tx<jMe?-1:1}); { const c=DCT[((J&&J.mine&&J.mine.dc)||'')[0]]; if(c){ g.font='17px sans-serif'; g.textAlign='center'; g.fillText(c[0],jMe,h-3-CROWN*2); } }
   if(!RM) jRaf=requestAnimationFrame(jTick); }
 function feed(f,none){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=>!hid[p.id]&&(!f||f(p)));   // 어디서 썼든 주막 한 흐름에 모아 보여 준다
   return L.length?`<ul class="feed">${L.map(p=>{ const q=p.pl==='so'&&DL.find(d=>qid(d)===p.ref), lt=lastTxt(p.last);
-    return `<li>${chc(p.ch)}<div><b>${esc(p.nm)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:p.pl==='bang'?'<em>순위 이야기</em>':p.pl==='sp'?'<em>「'+esc(spTxt(p.ref))+'」 자리 이야기</em>':''}<p>${esc(p.t)}</p>${p.ep&&ITEMS[p.eit]?`<button class="epb" data-ep="${p.ep}">📼 ${esc((IDX.areas.find(a=>a.id===p.ea)||{n:''}).n)} ${ITEMS[p.eit].n} · ${p.ed?p.em+'개월 만에 폐업':'등급 '+p.eg} · 실제 플레이 기록</button>`:''}</div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
+    return `<li>${chc(p.ch)}<div><b>${esc(p.nm)}${deco(p)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:p.pl==='bang'?'<em>순위 이야기</em>':p.pl==='sp'?'<em>「'+esc(spTxt(p.ref))+'」 자리 이야기</em>':''}<p>${esc(p.t)}</p>${p.ep&&ITEMS[p.eit]?`<button class="epb" data-ep="${p.ep}">📼 ${esc((IDX.areas.find(a=>a.id===p.ea)||{n:''}).n)} ${ITEMS[p.eit].n} · ${p.ed?p.em+'개월 만에 폐업':'등급 '+p.eg} · 실제 플레이 기록</button>`:''}</div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
     :'<p class="hint">'+(none||'아직 아무도 말을 꺼내지 않았다. 첫마디를 남겨 본다.')+'</p>'; }
 // 순위 한 줄: 캐릭터, 이름, 업종과 동네, 기록
+const DCT={g:['👑','지난주 1위'],s:['🥈','지난주 2위'],b:['🥉','지난주 3위']};
+const deco=r=>{ const d=r&&r.dc||'', c=DCT[d[0]]; return (c?`<i class="dc" title="${c[1]}">${c[0]}</i>`:'')+(d.includes('h')?'<i class="dc" title="명예의 전당">🏛️</i>':'')+(r&&r.wn>=2?`<i class="wn">${r.wn}주째</i>`:''); };
+console.assert(deco({dc:'gh',wn:3}).includes('👑')&&deco({dc:'gh',wn:3}).includes('3주째')&&deco({})==='', '꾸미기 표시 점검 실패');
 const rkList=R=>`<ol class="rank">${R.map((r,i)=>{ const it=ITEMS[r.it], ar=r.a&&IDX.areas.find(a=>a.id===r.a);
-  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
+  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}${deco(r)}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
 const upTxt=()=>{ const u=J&&J.my&&J.my.up; return u?`바로 위 ${esc(u.nm)} · 월평균 ${won(u.avg)}. ${won(u.avg-J.my.avg+1)} 더 벌면 잡는다`:''; };
 const rkTxt=()=>S.rk?`🏆 이번 주 <b>${S.rk.total}명 중 ${S.rk.pos}위</b>${S.rk.best>Math.round(S.res.avg)?' · 내 최고 기록 '+won(S.rk.best):''}${S.rk.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}`:'순위를 매기는 중';
-const myRk=()=>{ const m=J&&J.my, o=lsGet('sim-rk',null); if(!m) return ''; const dn=o&&o.wk===J.wk&&m.pos>o.pos;
-  return `<p class="myrk ${dn?'dn':''}">${dn?`📉 내 순위가 <b>${o.pos}위에서 ${m.pos}위로</b> 밀렸다`:`🏆 지금 내 순위 <b>${m.total}명 중 ${m.pos}위</b>`}${m.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}</p>`; };
+const myDeco=()=>{ const d=(J&&J.mine&&J.mine.dc)||'', c=DCT[d[0]]; return (c?`<p class="myrk">${c[0]} ${c[1]}. 이번 주 동안 ${d[0]==='g'?'금관':d[0]==='s'?'은메달':'동메달'}을 단다</p>`:'')+(d.includes('h')?'<p class="hint">🏛️ 명예의 전당에 이름이 있다.</p>':''); };
+const myRk=()=>{ const m=J&&J.my, o=lsGet('sim-rk',null); if(!m) return myDeco(); const dn=o&&o.wk===J.wk&&m.pos>o.pos;
+  return myDeco()+`<p class="myrk ${dn?'dn':''}">${dn?`📉 내 순위가 <b>${o.pos}위에서 ${m.pos}위로</b> 밀렸다`:`🏆 지금 내 순위 <b>${m.total}명 중 ${m.pos}위</b>`}${m.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}</p>`; };
 const TAB={
   bang(){ const w=wkPick(), it=ITEMS[w.item], my=lsGet('sim-wk',{}), R={top:J.top||[], wk:J.rank, hall:J.hall||[], fame:[]}[JR], F=J.fame||[], wks=[...new Set(F.map(r=>r.wk))];
     return `<div class="seg">${[['top','이번 주'],['wk','도전 자리'],['hall','역대 최고'],['fame','명예의 전당']].map(([k,t])=>`<button data-jr="${k}" class="${JR===k?'sel':''}">${t}</button>`).join('')}</div>
@@ -853,6 +859,7 @@ const TAB={
       :JR==='fame'?`<p class="hint">주마다 1~3위가 여기에 남는다. 월요일에 지난주 순위가 올라온다.</p>${wks.length?wks.map(k=>`<h4 class="fwk">🏛️ ${+k.slice(5,7)}월 ${+k.slice(8,10)}일 주</h4>`+rkList(F.filter(r=>r.wk===k))).join(''):'<p class="hint">아직 끝난 주가 없다. 이번 주 1위가 첫 줄에 오른다.</p>'}`
       :`<p class="hint">${JR==='top'?'어느 자리든 한 판을 끝내면 오른다. 월요일에 새로 시작한다.':'지금까지 나온 가장 좋은 기록이다.'} 기준은 월평균 손익.</p>`}
     ${JR==='fame'?'':R.length?rkList(R):'<p class="hint">아직 기록이 없다. 지금 올리면 1등이다.</p>'}
+    <p class="hint">👑 지난주 1위 · 🥈🥉 2·3위는 이번 주 동안 단다. 🏛️ 전당에 오른 사장. ○주째는 순위에 오른 주 수.</p>
     <button data-tab="ju">🍶 주막에서 떠들기</button>`; },
   so(){ const mv=lsGet('sim-votes',{}), seen=DL.filter(d=>mv[qid(d)]);
     return seen.map(d=>{ const q=qid(d), n=o=>(J.votes.find(v=>v.q===q&&v.o===o)||{n:0}).n, a=n('a'), b=n('b'), t=a+b, pa=t?Math.round(a/t*100):0;
