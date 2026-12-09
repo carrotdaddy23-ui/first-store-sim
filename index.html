@@ -39,6 +39,7 @@ header p{margin:2px 0 0;color:var(--sub);font-size:14px}
 .spots.two{display:grid;grid-template-columns:1fr 1fr} .spots.two .spot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px;min-width:0} .spots.two .spot .no{display:none} .spots.two .spot small{font-size:11.5px}
 .nbr{display:flex;gap:4px;align-items:center} .nbr input[type=range]{flex:1;min-width:0} .nbr input[type=number]{width:74px;padding:6px 4px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)} .nbr button{padding:6px 8px;min-width:34px}
 .cust{display:grid;gap:12px;padding-top:10px} .hexa{display:block;width:100%;max-width:260px;margin:0 auto}
+.fwk{margin:12px 0 4px;font-family:var(--display);font-weight:400;font-size:16px} .epm{padding:1px 6px;font-size:12px;min-height:0}
 .myrk{margin:6px 0;font-family:var(--display);font-size:17px} .myrk.dn{color:var(--bad)} .myrk small,.rk small{display:block;font-family:var(--body,inherit);font-size:12.5px;color:var(--sub);margin-top:2px}
 .app[data-ph="1"] .panel h2{font-size:26px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
@@ -742,7 +743,8 @@ const API='https://first-store-alley.ufleet.workers.dev', CAN=/^https:\/\/carrot
 const SEQ=[0,3,4];   // 첫 화면의 장: 안내·캐릭터, 저잣거리, 월급, 업종, 동네
 const DEV=(()=>{ let d=lsGet('sim-dev',''); if(!/^[a-z0-9]{16}$/.test(d)){ d=Array.from({length:16},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)]).join(''); lsSet('sim-dev',d); } return d; })();
 const post=(path,body)=>CAN?fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,...body})}).then(r=>r.json()).catch(()=>null):Promise.resolve(null);
-const ev=k=>{ post('/ev',{k}); };
+const ev=(k,s)=>{ post('/ev',{k,s:s||''}); };
+ev('visit',(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12));
 /* 에피소드: 한 판의 플레이 기록. 이 기기에 20편까지 남기고, 공유 주소에서는 이름 없이 서버에도 올려 링크와 자리별 이야기에 쓴다 */
 const unesc=s=>String(s).replace(/<[^>]*>/g,'').replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c));
 const epKey=(a,no)=>(a+'-'+no).toLowerCase();
@@ -752,7 +754,7 @@ console.assert(epKey('abc','12A')==='abc-12a' && unesc('&#60;b&#62;x<i>')==='<b>
 function epSave(){ const e={v:1, a:AREA.id, an:AREA.n, no:String(SPOTS[sel].no), sn:SPOTS[sel].n, it:S.item, br:S.brand==='fr'?'fr':'', g:S.res.grade, sh:shopName(), m:S.months.length, d:S.dead?1:0, avg:Math.round(S.res.avg), cash:Math.round(S.cash),
     P:S.months.map(m=>Math.round(m.profit)), L:S.log.slice().reverse().slice(0,60).map(l=>[l.m, unesc(l.t).slice(0,40)]), ts:Date.now()};
   const L=lsGet('sim-eps',[]); L.unshift(e); lsSet('sim-eps',L.slice(0,20));
-  post('/ep',{ep:e}).then(j=>{ if(!j||!j.id) return; const M=lsGet('sim-eps',[]), x=M.find(y=>y.ts===e.ts); if(x){ x.id=j.id; lsSet('sim-eps',M); } }); }
+  return post('/ep',{ep:e}).then(j=>{ if(!j||!j.id) return ''; const M=lsGet('sim-eps',[]), x=M.find(y=>y.ts===e.ts); if(x){ x.id=j.id; lsSet('sim-eps',M); } return j.id; }); }
 const epLine=e=>{ const it=ITEMS[e.it]; return (it?it.ic+' ':'')+esc(e.an||'')+' '+(it?it.n:'')+' · '+(e.d?e.m+'개월 만에 폐업':'등급 '+e.g+' · 월평균 '+won(e.avg)); };
 function epShow(e,nm){ if(!e||!ITEMS[e.it]) return; const it=ITEMS[e.it], mx=Math.max(1,...e.P.map(Math.abs)); epShow.e=e;
   $('epc').innerHTML=`<small class="hint">📼 플레이 기록 · ${nm?esc(nm):'내 기록'}</small><h2>${it.ic} ${e.sh?esc(e.sh):esc(e.an||'')+' '+it.n}${e.br==='fr'?' 가맹':''}</h2>
@@ -785,7 +787,7 @@ function shareCard(){ const c=$('shc'), g=c.getContext('2d'), W=1080, H=1350, r=
   g.fillStyle=r.avg<0?'#c2332f':'#1f9d55'; fit('월평균 '+won(r.avg),120,880); g.fillText('월평균 '+won(r.avg),W/2,1040);
   g.fillStyle='#1b2a47'; g.font='400 44px '+F; g.fillText(S.rk?'이번 주 '+S.rk.total+'명 중 '+S.rk.pos+'위 · '+(CHAR.name||'이름 없는')+' 사장':(CHAR.name||'이름 없는')+' 사장 · Lv.'+lvOf(CHAR.xp)+' '+STN[stageOf()],W/2,1140);
   g.fillStyle='#1b2a47'; g.font='400 46px '+F; g.fillText('그럼에도불구하고사장할래',W/2,1250); g.fillStyle='#5a6478'; g.font='400 30px '+F; g.fillText(SHARE.replace('https://','').replace(/\/$/,''),W/2,1305); }
-async function shareGo(save){ const blob=await new Promise(r=>$('shc').toBlob(r,'image/png')); if(!blob) return; const f=new File([blob],'sajang.png',{type:'image/png'});
+async function shareGo(save){ ev('share'); const blob=await new Promise(r=>$('shc').toBlob(r,'image/png')); if(!blob) return; const f=new File([blob],'sajang.png',{type:'image/png'});
   if(!save&&navigator.canShare&&navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f], text:S.share}); }catch(e){} return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='sajang.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
 $('shv').addEventListener('click', e=>{ const id=e.target.id; if(id==='shv'||id==='shx'){ $('shv').hidden=true; return; } if(id==='shgo') shareGo(0); if(id==='shsave') shareGo(1); });
@@ -839,17 +841,18 @@ function feed(f,none){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=
     :'<p class="hint">'+(none||'아직 아무도 말을 꺼내지 않았다. 첫마디를 남겨 본다.')+'</p>'; }
 // 순위 한 줄: 캐릭터, 이름, 업종과 동네, 기록
 const rkList=R=>`<ol class="rank">${R.map((r,i)=>{ const it=ITEMS[r.it], ar=r.a&&IDX.areas.find(a=>a.id===r.a);
-  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.nm)}${r.nm===J.me?' (나)':''}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}</small></li>`; }).join('')}</ol>`;
+  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
 const upTxt=()=>{ const u=J&&J.my&&J.my.up; return u?`바로 위 ${esc(u.nm)} · 월평균 ${won(u.avg)}. ${won(u.avg-J.my.avg+1)} 더 벌면 잡는다`:''; };
 const rkTxt=()=>S.rk?`🏆 이번 주 <b>${S.rk.total}명 중 ${S.rk.pos}위</b>${S.rk.best>Math.round(S.res.avg)?' · 내 최고 기록 '+won(S.rk.best):''}${S.rk.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}`:'순위를 매기는 중';
 const myRk=()=>{ const m=J&&J.my, o=lsGet('sim-rk',null); if(!m) return ''; const dn=o&&o.wk===J.wk&&m.pos>o.pos;
   return `<p class="myrk ${dn?'dn':''}">${dn?`📉 내 순위가 <b>${o.pos}위에서 ${m.pos}위로</b> 밀렸다`:`🏆 지금 내 순위 <b>${m.total}명 중 ${m.pos}위</b>`}${m.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}</p>`; };
 const TAB={
-  bang(){ const w=wkPick(), it=ITEMS[w.item], my=lsGet('sim-wk',{}), R={top:J.top||[], wk:J.rank, hall:J.hall||[]}[JR];
-    return `<div class="seg">${[['top','이번 주 전체'],['wk','도전 자리'],['hall','역대']].map(([k,t])=>`<button data-jr="${k}" class="${JR===k?'sel':''}">${t}</button>`).join('')}</div>
+  bang(){ const w=wkPick(), it=ITEMS[w.item], my=lsGet('sim-wk',{}), R={top:J.top||[], wk:J.rank, hall:J.hall||[], fame:[]}[JR], F=J.fame||[], wks=[...new Set(F.map(r=>r.wk))];
+    return `<div class="seg">${[['top','이번 주'],['wk','도전 자리'],['hall','역대 최고'],['fame','명예의 전당']].map(([k,t])=>`<button data-jr="${k}" class="${JR===k?'sel':''}">${t}</button>`).join('')}</div>
     ${JR==='wk'?`<div class="box"><b>${w.area.n} ${it.ic} ${it.n}</b><p class="hint">모두 같은 자리, 같은 업종으로 겨룬다. 월요일마다 바뀐다.${my.wk===WK()?` 내 최고 월평균 ${won(my.avg)}.`:''}</p><button class="go" data-wkgo="1">이 자리에서 도전한다</button></div>`
+      :JR==='fame'?`<p class="hint">주마다 1~3위가 여기에 남는다. 월요일에 지난주 순위가 올라온다.</p>${wks.length?wks.map(k=>`<h4 class="fwk">🏛️ ${+k.slice(5,7)}월 ${+k.slice(8,10)}일 주</h4>`+rkList(F.filter(r=>r.wk===k))).join(''):'<p class="hint">아직 끝난 주가 없다. 이번 주 1위가 첫 줄에 오른다.</p>'}`
       :`<p class="hint">${JR==='top'?'어느 자리든 한 판을 끝내면 오른다. 월요일에 새로 시작한다.':'지금까지 나온 가장 좋은 기록이다.'} 기준은 월평균 손익.</p>`}
-    ${R.length?rkList(R):'<p class="hint">아직 기록이 없다. 지금 올리면 1등이다.</p>'}
+    ${JR==='fame'?'':R.length?rkList(R):'<p class="hint">아직 기록이 없다. 지금 올리면 1등이다.</p>'}
     <button data-tab="ju">🍶 주막에서 떠들기</button>`; },
   so(){ const mv=lsGet('sim-votes',{}), seen=DL.filter(d=>mv[qid(d)]);
     return seen.map(d=>{ const q=qid(d), n=o=>(J.votes.find(v=>v.q===q&&v.o===o)||{n:0}).n, a=n('a'), b=n('b'), t=a+b, pa=t?Math.round(a/t*100):0;
@@ -1063,11 +1066,11 @@ function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; 
   S.res={sum, avg, last3, depr, tax, exit, net:(sum-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
   S.wkOk=!!(CAN&&CH&&CH.wk===WK()&&CH.area===AREA.id&&CH.item===S.item&&sel===Math.floor(CH.k*SPOTS.length));
   if(S.wkOk){ const my=lsGet('sim-wk',{}); if(my.wk!==CH.wk||avg>my.avg) lsSet('sim-wk',{wk:CH.wk,avg:Math.round(avg)}); }
-  if(CAN) post('/rank',{avg:Math.round(avg),m:n,d:S.dead?1:0,g:S.res.grade,ch:myCh(),it:S.item,a:AREA.id,wk:S.wkOk?1:0}).then(j=>{ if(j&&j.pos){ S.rk=j; lsSet('sim-rk',{wk:WK(),pos:j.pos}); const e=$('rk5'); if(e) e.innerHTML=rkTxt(); loadStreet(); } });
+  const rkUp=id=>{ if(CAN&&id) post('/rank',{ep:id,ch:myCh(),cn:CHAR.name||'',wk:S.wkOk?1:0}).then(j=>{ if(j&&j.pos){ S.rk=j; lsSet('sim-rk',{wk:WK(),pos:j.pos}); const e=$('rk5'); if(e) e.innerHTML=rkTxt(); loadStreet(); } }); };
   const AL=lsGet('sim-alley',[]); AL.unshift({a:AREA.id, no:String(SPOTS[sel].no), it:S.item, g:S.res.grade, m:n, d:S.dead?1:0, avg:Math.round(avg)}); lsSet('sim-alley',AL.slice(0,40));
   RUNS.unshift({item:IT.n, spot:AREA.n+' '+SPOTS[sel].n, brand:S.brand, grade:S.res.grade, avg:Math.round(avg)}); RUNS=RUNS.slice(0,8);
   try { localStorage.setItem('sim-runs', JSON.stringify(RUNS)); } catch(e){}
-  epSave();
+  epSave().then(rkUp);
   $('hud').hidden=true; render(); draw(); }
 
 /* ---------- 지도 ---------- */
@@ -1475,7 +1478,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
   if(b.id==='jeo1') return openJeo('bang'); if(b.id==='jeo5') return openJeo('ju'); if(b.id==='rank5'){ JR='top'; return openJeo('bang'); } if(b.dataset.wkgo) return wkGo();
   if(b.dataset.try){ setItem(b.dataset.try); prep(); render(); return draw(); }
-  if(b.id==='share'){ const t=S.share, done=()=>{ b.textContent='복사했다. 붙여 넣어 보내면 된다'; }, fb=()=>{ const a=$('sharet'); a.hidden=false; a.value=t; a.focus(); a.select(); b.textContent='아래 글을 길게 눌러 복사한다'; };
+  if(b.id==='share'){ ev('share'); const t=S.share, done=()=>{ b.textContent='복사했다. 붙여 넣어 보내면 된다'; }, fb=()=>{ const a=$('sharet'); a.hidden=false; a.value=t; a.focus(); a.select(); b.textContent='아래 글을 길게 눌러 복사한다'; };
     try{ navigator.clipboard.writeText(t).then(done,fb); }catch(e){ fb(); } return; }
   if(b.dataset.area){ S.area=b.dataset.area; render(); return draw(); }
   if(b.dataset.spot) return pick(+b.dataset.spot);
@@ -1485,6 +1488,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.id==='d3open'){ $('d3f').src='store3d/index.html'; $('d3').hidden=false; $('d3g').hidden=!!lsGet('sim-d3g',0); window.scrollTo(0,0); return; }
   if(b.id==='p1n'||b.id==='p1b'){ S.p1=clamp((S.p1||0)+(b.id==='p1n'?1:-1),0,SEQ.length-1); render.ph=0; render(); return draw(); }
   if(b.id==='back'){ if(S.phase===2){ S.phase=1; S.p1=SEQ.length-1; D=null; AREA=null; SPOTS=[]; sel=-1; } else S.phase=2; render(); draw(); }
+  if(b.id==='again'||b.id==='again2'||b.id==='again3') ev('again');
   if(b.id==='again') fresh(true);
   if(b.id==='again2'||b.id==='again3'){ S.phase=2; newRivals=[]; walkers=[]; pinT0=performance.now(); ghosts(); loadAlley(); render(); $('zhome').click(); } });
 $('panel').addEventListener('input', e => { if(e.target.id==='cname'){ CHAR.name=e.target.value.replace(/[<>&"]/g,'').slice(0,8); const c=$('ccn'); if(c) c.textContent=(CHAR.name||'이름 없는')+' 사장'; return saveChar(); }
