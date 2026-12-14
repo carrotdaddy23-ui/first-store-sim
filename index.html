@@ -814,7 +814,7 @@ const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getU
 const VER='v3.6', NEWS=[
 ['v3.6','12월 14일','정복 지도: 1년을 버틴 동네·업종 칸이 채워진다. 605칸을 다 채워 보자'],
 ['v3.5','12월 9일','순위에 내 사장 이름이 나온다. 이름을 바꾸면 순위표도 바로 바뀐다'],
-['v3.4','12월 9일','새 소식 창, 오늘의 의뢰 3개, 순위표에 마감 시간과 10위 커트라인'],
+['v3.4','12월 9일','새 소식 창, 오늘의 퀘스트 3개, 순위표에 마감 시간과 10위 커트라인'],
 ['v3.3','12월 9일','자리 주인: 매물마다 1년 버틴 최고 기록이 주인이 된다. 이름 칸을 키웠다'],
 ['v3.2','12월 9일','지난주 1~3위는 한 주 동안 금관·은메달·동메달을 단다'],
 ['v3.1','12월 9일','명예의 전당, 순위표에서 남의 기록 보기'],
@@ -832,7 +832,7 @@ const qStreak=()=>{ const t=lsGet('sim-qs',{n:0}), y=new Date(Date.now()+9*3600e
 function qCheck(r){ const Q=quests(), q=qState(), was=q.done.join(''), got=[]; Q.forEach((x,i)=>{ if(!q.done[i]&&x[1](r)){ q.done[i]=1; got.push(x[0]); } }); lsSet('sim-q',q);
   if(was!=='111'&&q.done.join('')==='111') lsSet('sim-qs',{last:DAY(),n:qStreak()+1}); return got; }
 const qBox=()=>{ const Q=quests(), q=qState(), n=q.done.reduce((a,b)=>a+b,0), st=qStreak(), h=24-new Date(Date.now()+9*3600e3).getUTCHours();
-  return `<div class="box quest"><b>📋 오늘의 의뢰 ${n}/3${st?` <i class="wn">🔥 ${st}일 연속</i>`:''}</b>${Q.map((x,i)=>`<p class="${q.done[i]?'ok':''}">${q.done[i]?'✅':'⬜'} ${x[0]}</p>`).join('')}<p class="hint">${n===3?'오늘 의뢰를 다 채웠다. ':'세 개를 다 채우면 연속 도장이 하루 는다. '}${h}시간 안에 새 의뢰로 바뀐다.</p></div>`; };
+  return `<div class="box quest"><b>📋 오늘의 퀘스트 ${n}/3${st?` <i class="wn">🔥 ${st}일 연속</i>`:''}</b>${Q.map((x,i)=>`<p class="${q.done[i]?'ok':''}">${q.done[i]?'✅':'⬜'} ${x[0]}</p>`).join('')}<p class="hint">${n===3?'오늘 퀘스트를 다 채웠다. ':'세 개를 다 채우면 연속 도장이 하루 는다. '}${h}시간 안에 새 퀘스트로 바뀐다.</p></div>`; };
 const GO='SABCDF', dexAll=()=>{ let d=lsGet('sim-dex',null); if(!d){ d={}; lsGet('sim-alley',[]).forEach(x=>dexPut(d,x.a,x.it,x.d?'F':x.g)); lsSet('sim-dex',d); } return d; };
 function dexPut(d,a,it,g){ const k=a+'|'+it, o=d[k]; if(!GO.includes(g)||(o&&GO.indexOf(o)<=GO.indexOf(g))) return false; d[k]=g; return g!=='F'&&(!o||o==='F'); }
 const dexN=d=>Object.keys(d).filter(k=>d[k]!=='F'&&ITEMS[k.split('|')[1]]&&IDX.areas.some(a=>a.id===k.split('|')[0]));
@@ -1432,7 +1432,7 @@ function render(){
     S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}</span></p></div>
-    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 의뢰 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
+    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 퀘스트 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b></div>
