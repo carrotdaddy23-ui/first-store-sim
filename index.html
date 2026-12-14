@@ -812,7 +812,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v3.8', NEWS=[
+const VER='v3.9', NEWS=[
+['v3.9','12월 14일','주막에서 좌판을 뺐다. 주막은 떠드는 글만 남는다'],
 ['v3.8','12월 14일','주막 글에도 내 사장 이름이 나온다'],
 ['v3.7','12월 14일','엽전과 꾸미기 상점: 한 판을 끝내면 엽전을 받고, 모자와 새 머리색·옷 색을 산다'],
 ['v3.6','12월 14일','정복 지도: 1년을 버틴 동네·업종 칸이 채워진다. 605칸을 다 채워 보자'],
@@ -849,7 +850,7 @@ const SAYS=['월세가 다 가져갔다','그래도 또 한다','배달 수수�
 const PLN={bang:'순위방',so:'소문',ju:'주막'};
 const JERR={limit:'오늘은 말을 많이 했다. 내일 다시 온다.',link:'링크는 올릴 수 없다.',phone:'전화번호는 올릴 수 없다.',contact:'메신저 아이디나 연락처는 올릴 수 없다.',ad:'영업 글은 올릴 수 없다.',word:'거친 말은 올릴 수 없다.',ban:'이 기기는 글쓰기가 막혔다.',len:'120자까지 쓸 수 있다.'};
 const CROWN=30;   // 캐릭터 발에서 머리 위까지(배율 1일 때)
-let JR='top', J=null, JT='bang', JREF='', JSAY=-1, jTimer=0, jRaf=0, jWalk=[], jMe=0;
+let JR='top', J=null, JT='bang', JREF='', jTimer=0, jRaf=0, jWalk=[], jMe=0;
 const myCh=()=>stageOf()+'.'+CHAR.hair+'.'+CHAR.style+'.'+CHAR.shirt+'.'+(CHAR.hat||0);
 const HATS=['','🧢','👒','🎩','🎓','⛑️','🎄'], FREE={h:4,s:6};
 const SHOP=[['t1','야구 모자'],['t2','밀짚모자'],['t3','신사 모자'],['t4','학사모'],['t5','안전모'],['t6','12월 한정 트리'],['h4','은발'],['h5','분홍 머리'],['h6','파랑 머리'],['h7','초록 머리'],['h8','보라 머리'],['h9','밝은 금발'],['s6','검정 옷'],['s7','청록 옷'],['s8','갈색 옷'],['s9','흰 옷']];
@@ -914,13 +915,7 @@ const TAB={
       return `<div class="box"><b>${d.e||''} ${d.t}</b>${t?`<div class="vbar"><i style="flex:${a||.02}"></i><i style="flex:${b||.02}"></i></div><p class="hint">${d.a[0]} ${pa}% · ${d.b[0]} ${100-pa}% · 사장 ${t}명</p>`:'<p class="hint">아직 집계가 없다.</p>'}
         <p class="hint">나는 "${d[mv[q]][0]}" 쪽을 골랐다.</p><button data-ref="${q}">이 일에 한마디</button></div>`; }).join('')
       +`<p class="hint">${seen.length?'':'장사를 하다 갈림길을 만나면 여기에 소문이 돈다. '}아직 안 겪은 일 ${DL.length-seen.length}개</p>`; },
-  jw(){ const x=lsGet('sim-alley',[])[0], st=lsGet('sim-stamps',{});
-    const mine=!x?'<p class="hint">한 판을 끝내면 내 좌판을 펼 수 있다.</p>'
-      :x.rid?`<p class="hint">내 좌판을 펴 놓았다. ${lastTxt(myLast())} · 등급 ${x.g}</p>`
-      :`<b>내 좌판</b><p class="hint">${lastTxt(myLast())} · 등급 ${x.g} · 월평균 ${won(x.avg)}</p><details ${JSAY>=0?'open':''}><summary>${JSAY>=0?'"'+SAYS[JSAY]+'"':'한마디 고르기 (안 골라도 된다)'}</summary><div class="says" style="margin-top:6px">${SAYS.map((t,i)=>`<button data-say="${i}" class="${JSAY===i?'sel':''}">${t}</button>`).join('')}</div></details>
-        <button class="go" id="jleave">좌판을 편다</button><p class="hint">업종, 등급, 버틴 기간, 한마디가 공개된다.</p>`;
-    return `<div class="box">${mine}</div>${lsGet('sim-eps',[]).length?'<button data-epl="0">📼 내 최근 플레이 기록 보기</button>':''}<h3>떠드는 글</h3>${feed()}<h3>걸린 좌판</h3>${J.stalls.length?`<ul class="ghost">${J.stalls.map(g=>{ const ar=IDX.areas.find(a=>a.id===g.a), it=ITEMS[g.it]; if(!ar||!it) return '';
-      return `<li class="${g.d?'dead':''}"><span class="ic">${it.ic}</span><span class="nm">${esc(g.nm)} · ${ar.n} ${it.n}</span><small>${gLine({dead:g.d,m:g.m,gr:g.g,avg:g.avg})}${g.say>=0&&SAYS[g.say]?' · "'+SAYS[g.say]+'"':''}</small><button data-stamp="r${g.id}" class="${st['r'+g.id]?'on':''}" aria-label="응원 도장">👍 ${g.st}</button></li>`; }).join('')}</ul>`:'<p class="hint">아직 펼쳐진 좌판이 없다.</p>'}`; },
+  jw(){ return `${lsGet('sim-eps',[]).length?'<button data-epl="0">📼 내 최근 플레이 기록 보기</button>':''}<h3>떠드는 글</h3>${feed()}`; },
   ju(){ return `<details class="rules"><summary>거리 규칙</summary><ol><li>가맹 모집, 대출·투자 권유, 컨설팅 영업 글은 바로 지운다.</li><li>실제 건물, 임대인, 매장을 특정해 비난하지 않는다.</li><li>게임 숫자는 공공자료 기반 추정이다. 계약 판단은 본인이 한다.</li><li>망한 이야기를 환영한다.</li></ol>
       <p class="hint">글에는 자동으로 붙은 이름, 캐릭터, 마지막 판 결과, 붙이기로 고른 플레이 기록이 같이 보인다. 한 판을 끝내면 플레이 기록(자리, 업종, 달마다 손익, 고른 것)이 이름 없이 저장되어 그 자리 이야기에 보인다. 문제 글은 신고를 누른다. 세 사람이 신고하면 가려진다.</p></details>${TAB.jw()}`; } };
 function paintBody(){ $('jme').textContent=J&&J.me?'나는 '+(CHAR.name||J.me):''; $('jb').innerHTML=J?TAB[JT]():'<p class="hint">거리 소식을 불러오는 중이다.</p>'; paintChars(); }
@@ -947,14 +942,11 @@ $('jeo').addEventListener('click', e => { const b=e.target.closest('button'); if
   if(b.dataset.jr){ JR=b.dataset.jr; return paintBody(); }
   if(b.dataset.wkgo) return wkGo();
   if(b.dataset.ref!=null){ JREF=b.dataset.ref; if(JREF&&JT!=='ju'){ JT='ju'; paintJeo(); } else paintCompose(); const t=$('jt'); if(t) t.focus(); return; }
-  if(b.dataset.say){ JSAY=JSAY===+b.dataset.say?-1:+b.dataset.say; return paintBody(); }
   if(b.dataset.quick) return say(b.dataset.quick);
   if(b.dataset.rep){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent='한 번 더 누르면 신고'; return; }   // 실수로 누른 신고를 막는다
     const h=lsGet('sim-rep',{}); h[b.dataset.rep]=1; lsSet('sim-rep',h); post('/report',{id:+b.dataset.rep}); return paintBody(); }
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{}); if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); const g=J.stalls.find(x=>'r'+x.id===id); if(g) g.st++; post('/stamp',{id:+id.slice(1)}); return paintBody(); }
-  if(b.id==='jleave'){ const AL=lsGet('sim-alley',[]), x=AL[0]; if(!x||x.rid) return; b.disabled=true; b.textContent='좌판을 펴는 중';
-    post('/alley',{a:x.a, no:String(x.no).replace(/[^0-9a-z]/gi,''), it:x.it, g:x.g, m:x.m, d:x.d?1:0, avg:x.avg, say:JSAY}).then(j => {
-      if(j&&j.id){ x.rid=j.id; lsSet('sim-alley',AL); JSAY=-1; paintBody(); loadStreet(); } else { b.disabled=false; b.textContent='펴지 못했다. 다시 눌러 본다'; } }); } });
+});
 console.assert(/^q[a-z0-9]{1,8}$/.test(qid(DL[0])) && new Set(DL.map(qid)).size===DL.length && /^\d{4}-\d\d-\d\d$/.test(WK()) && IDX.areas.includes(wkPick().area) && SAYS.length===12, '저잣거리 점검 실패');
 // 동네 자료를 불러 자리별 지표를 계산한다
 async function loadArea(){ const a=IDX.areas.find(x=>x.id===S.area); $('panel').innerHTML='<h2>'+a.n+' 지도를 펴는 중</h2><div class="skel"></div><div class="skel" style="width:72%"></div><div class="skel" style="width:86%"></div>';
@@ -1454,7 +1446,7 @@ function render(){
     <ul class="three"><li class="gd">${good[0]}</li><li class="bd">${bad[0]}</li><li class="nx">${nx[0]}</li></ul>
     <div class="nextbox">${RUNS.length>=3?`${RUNS.length}판을 해 봤다. 이제 실제 매물과 대조해 볼 차례다.`:`${RUNS.length}판째다. 세 판쯤 해 보면 새는 곳이 보인다.`}</div>
     <button class="go" id="again3">같은 동네에서 한 번 더</button>
-    ${CAN?`<div class="seg"><button id="rank5">🏆 순위 보기</button><button id="jeo5">🏮 좌판 펴기</button></div>`:''}
+    ${CAN?`<div class="seg"><button id="rank5">🏆 순위 보기</button><button id="jeo5">🍶 주막에서 떠들기</button></div>`:''}
     <button class="go" id="shopen">📸 공유 카드 만들기</button>
     <button id="share">결과와 도전장 링크 복사</button><textarea id="sharet" hidden readonly></textarea>
     ${CH&&CH.wk?`<p class="hint">${S.wkOk?'도전 자리 순위에도 올랐다.':'도전 자리와 달라서 도전 순위에는 오르지 않았다.'}</p>`:chOn?`<div class="box"><b>${r.avg>CH.score?'도전 성공':'도전 실패'}</b><p class="hint">친구 ${won(CH.score)} · 나 ${won(r.avg)}</p></div>`:''}
