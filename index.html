@@ -812,7 +812,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v4.0', NEWS=[
+const VER='v4.0.1', NEWS=[
+['v4.0.1','12월 14일','구글 로그인 버튼을 눌러도 창이 안 뜨던 것을 고쳤다'],
 ['v4.0','12월 14일','구글 계정으로 이어 하기. 다른 기기에서도 엽전과 순위가 따라온다'],
 ['v3.9','12월 14일','주막에서 좌판을 뺐다. 주막은 떠드는 글만 남는다'],
 ['v3.8','12월 14일','주막 글에도 내 사장 이름이 나온다'],
@@ -1070,7 +1071,7 @@ function simDay(S, s, r){
 const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 : .04;
 // 종합소득세 + 지방소득세(만원). 2026년 귀속 세율표
 function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
-function open(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
+function openStore(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
   scene=[]; pops=[]; closedToday=false;
   Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, cogsUp:0, ask:null, pick:null, rk:null, goal:null, bonus:0, asked:{}, sold:null, endNow:false, fx:[], acts:[], menus:[], dev:null, actTab:'', phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
     months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
@@ -1316,7 +1317,7 @@ function render(){
     const st=clamp(S.p1||0,0,SEQ.length-1), pg=SEQ[st];
     P.innerHTML=PG[pg]
       +(pg===4?`<button class="go" id="next" ${a?'':'disabled'}>${a?a.n+'으로 간다':'동네를 골라 주세요'}</button>`:`<button class="go" id="p1n">${pg===3?IT.n+'으로 정한다':'출발!'}</button>`)
-      +(st?'<button id="p1b">이전</button>':'')+(st===0?instBox()+history():'');
+      +(st?'<button id="p1b">이전</button>':'')+(st===0?instBox()+pastRuns():'');
   } else if(S.phase===2){ const s=SPOTS[sel];
     const chOn=CH&&CH.area===AREA.id&&CH.item===S.item;
     P.innerHTML=`<h2>어느 자리에 열까</h2><p class="alley">이 동네 매물에 먼저 열어 본 가게 <b>${SPOTS.reduce((a,p)=>a+p.g.length,0)}곳</b> · 1년을 버틴 가게 <b>${SPOTS.reduce((a,p)=>a+p.g.filter(g=>!g.dead).length,0)}곳</b>${AREA.alley?` · 실제 이용자가 남긴 가게 <b>${AREA.alley.total}곳</b>`:''}</p>${chOn?(CH.wk?`<div class="box"><b>이번 주 도전 자리</b><p class="hint">이 자리에서 ${IT.n}으로 끝까지 가면 도전 순위에 오른다.</p></div>`:`<div class="box"><b>도전장이 왔다</b><p class="hint">친구 기록은 월평균 ${won(CH.score)}이다.</p></div>`):''}
@@ -1478,7 +1479,7 @@ function render(){
     <details class="more"><summary>실전 노트: 계약 전에 볼 것, 개업 전에 할 일</summary><ul class="chk">${checks(s).map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul><ul>${todo().map(t=>`<li>${t}</li>`).join('')}</ul></details>
     <button data-epl="0">📼 이번 판 플레이 기록 보기</button>
     <button id="again">업종과 동네부터 다시 고른다</button>
-    <a class="uf" href="https://ufleet.co.kr/?utm_source=jari-sim&utm_medium=game&utm_content=result-ad" target="_blank" rel="noopener"><i>광고</i><span><b>유플릿</b> 인터넷+전화 개통 시 포스기 또는 CCTV 0원</span><em>›</em></a>${history()}`;
+    <a class="uf" href="https://ufleet.co.kr/?utm_source=jari-sim&utm_medium=game&utm_content=result-ad" target="_blank" rel="noopener"><i>광고</i><span><b>유플릿</b> 인터넷+전화 개통 시 포스기 또는 CCTV 0원</span><em>›</em></a>${pastRuns()}`;
     paintMonth(); }
   if(S.phase>1) P.insertAdjacentHTML('beforeend', `<details><summary>이 게임이 쓰는 가정</summary><ul>
     <li>출발점은 그 상권 ${IT.n} 한 곳의 월 매장 매출(서울시 상권분석서비스, 최근 4개 분기 평균)이다. 요일별·분기별 증감도 같은 자료의 실제 비율이다. 경기·인천은 서울 역세권 ${IDX.areas.filter(x=>x.sido==='서울').length}곳 평균으로 추정했다.</li>
@@ -1504,7 +1505,7 @@ function render(){
   if(enter){ [...P.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,14))); P.querySelectorAll('.spots>*,.items>*').forEach((c,i)=>c.style.setProperty('--i',Math.min(i,12))); }
   roll(enter); kick(60); paintChars();
 }
-function history(){ const E=lsGet('sim-eps',[]);
+function pastRuns(){ const E=lsGet('sim-eps',[]);
   if(E.length) return `<h3>내 플레이 기록</h3><ul class="ghost">${E.map((e,i)=>ITEMS[e.it]?`<li class="${e.d?'dead':''}"><span class="ic">${ITEMS[e.it].ic}</span><span class="nm">${esc(e.an)} ${ITEMS[e.it].n}</span><button data-epl="${i}">보기</button><small>${e.d?e.m+'개월 만에 폐업':'등급 '+e.g+' · 월평균 '+won(e.avg)}</small></li>`:'').join('')}</ul>`;
   return RUNS.length?`<div class="tw"><table><thead><tr><th>지난 판</th><th>업종</th><th>등급</th><th>월평균</th></tr></thead><tbody>${RUNS.map(r=>`<tr><td>${r.spot}</td><td>${r.item}${r.brand==='fr'?' 가맹':''}</td><td>${r.grade}</td><td class="${r.avg>=0?'pos':'neg'}">${won(r.avg)}</td></tr>`).join('')}</tbody></table></div>`:''; }
 function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.day/30);
@@ -1553,7 +1554,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.spot) return pick(+b.dataset.spot);
   if(b.dataset.seg==='sido'){ S.sido=b.dataset.v; return render(); }
   if(b.dataset.seg){ const k=b.dataset.seg, v=b.dataset.v; return setv(k, k==='brand'?v:k==='app'?v==='true':+v); }
-  if(b.id==='next'||b.id==='next2'){ if(S.phase===1) loadArea(); else if(S.phase===2){ S.phase=3; render(); draw(); } else open(); }
+  if(b.id==='next'||b.id==='next2'){ if(S.phase===1) loadArea(); else if(S.phase===2){ S.phase=3; render(); draw(); } else openStore(); }
   if(b.id==='d3open'){ $('d3f').src='store3d/index.html'; $('d3').hidden=false; $('d3g').hidden=!!lsGet('sim-d3g',0); window.scrollTo(0,0); return; }
   if(b.id==='p1n'||b.id==='p1b'){ S.p1=clamp((S.p1||0)+(b.id==='p1n'?1:-1),0,SEQ.length-1); render.ph=0; render(); return draw(); }
   if(b.id==='back'){ if(S.phase===2){ S.phase=1; S.p1=SEQ.length-1; D=null; AREA=null; SPOTS=[]; sel=-1; } else S.phase=2; render(); draw(); }
