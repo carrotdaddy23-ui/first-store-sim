@@ -43,6 +43,7 @@ header p{margin:2px 0 0;color:var(--sub);font-size:14px}
 .own{margin:4px 0;font-weight:600} .dc{font-style:normal;margin-left:3px} .wn{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:0 5px;margin-left:4px;white-space:nowrap}
 .fwk{margin:12px 0 4px;font-family:var(--display);font-weight:400;font-size:16px} .epm{padding:1px 6px;font-size:12px;min-height:0}
 .news{margin:-4px 0 4px;font-size:14px}.news summary{cursor:pointer;display:inline-block;padding:4px 12px;border:1px solid var(--line);border-radius:99px;list-style:none}.news summary::-webkit-details-marker{display:none}.news ul{margin:8px 0 0;padding:10px 12px 10px 28px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px;max-height:260px;overflow:auto;text-align:left}.quest p,.rkinfo p{margin:0}.quest p.ok{opacity:.55;text-decoration:line-through}
+.dex summary{cursor:pointer;font-weight:600}.dexg{display:grid;gap:2px;max-width:440px;font-size:11px;align-items:center}.dexg h4{grid-column:1/-1;margin:8px 0 2px;font-size:13px}.dexg span{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dexg button{padding:0;min-height:0;min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:3px;background:none;font-size:10px;line-height:1;color:inherit}.dexg button.c{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}.dexg button.f{background:var(--line)}
 .myrk{margin:6px 0;font-family:var(--display);font-size:17px} .myrk.dn{color:var(--bad)} .myrk small,.rk small{display:block;font-family:var(--body,inherit);font-size:12.5px;color:var(--sub);margin-top:2px}
 .app[data-ph="1"] .panel h2{font-size:26px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:14px;align-items:start}
@@ -810,7 +811,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v3.5', NEWS=[
+const VER='v3.6', NEWS=[
+['v3.6','12월 14일','정복 지도: 1년을 버틴 동네·업종 칸이 채워진다. 605칸을 다 채워 보자'],
 ['v3.5','12월 9일','순위에 내 사장 이름이 나온다. 이름을 바꾸면 순위표도 바로 바뀐다'],
 ['v3.4','12월 9일','새 소식 창, 오늘의 의뢰 3개, 순위표에 마감 시간과 10위 커트라인'],
 ['v3.3','12월 9일','자리 주인: 매물마다 1년 버틴 최고 기록이 주인이 된다. 이름 칸을 키웠다'],
@@ -831,6 +833,12 @@ function qCheck(r){ const Q=quests(), q=qState(), was=q.done.join(''), got=[]; Q
   if(was!=='111'&&q.done.join('')==='111') lsSet('sim-qs',{last:DAY(),n:qStreak()+1}); return got; }
 const qBox=()=>{ const Q=quests(), q=qState(), n=q.done.reduce((a,b)=>a+b,0), st=qStreak(), h=24-new Date(Date.now()+9*3600e3).getUTCHours();
   return `<div class="box quest"><b>📋 오늘의 의뢰 ${n}/3${st?` <i class="wn">🔥 ${st}일 연속</i>`:''}</b>${Q.map((x,i)=>`<p class="${q.done[i]?'ok':''}">${q.done[i]?'✅':'⬜'} ${x[0]}</p>`).join('')}<p class="hint">${n===3?'오늘 의뢰를 다 채웠다. ':'세 개를 다 채우면 연속 도장이 하루 는다. '}${h}시간 안에 새 의뢰로 바뀐다.</p></div>`; };
+const GO='SABCDF', dexAll=()=>{ let d=lsGet('sim-dex',null); if(!d){ d={}; lsGet('sim-alley',[]).forEach(x=>dexPut(d,x.a,x.it,x.d?'F':x.g)); lsSet('sim-dex',d); } return d; };
+function dexPut(d,a,it,g){ const k=a+'|'+it, o=d[k]; if(!GO.includes(g)||(o&&GO.indexOf(o)<=GO.indexOf(g))) return false; d[k]=g; return g!=='F'&&(!o||o==='F'); }
+const dexN=d=>Object.keys(d).filter(k=>d[k]!=='F'&&ITEMS[k.split('|')[1]]&&IDX.areas.some(a=>a.id===k.split('|')[0]));
+const dexBox=()=>{ const d=dexAll(), ok=dexN(d), T=IDX.areas.length*KEYS.length, ni=new Set(ok.map(k=>k.split('|')[1])).size, na=new Set(ok.map(k=>k.split('|')[0])).size;
+  return `<details class="box dex"><summary>🗺️ 정복 지도 <b>${Math.floor(ok.length/T*100)}%</b> · ${T}칸 중 ${ok.length}칸</summary><p class="hint">1년을 버틴 동네·업종 조합이 채워진다. 글자는 받은 등급, ×는 폐업한 자리다. 칸을 누르면 그 자리로 간다. 업종 ${ni}/${KEYS.length} · 동네 ${na}/${IDX.areas.length}</p>
+  <div class="dexg" style="grid-template-columns:4.6em repeat(${KEYS.length},1fr)"><span></span>${KEYS.map(k=>`<span title="${ITEMS[k].n}">${ITEMS[k].ic}</span>`).join('')}${['서울','경기','인천'].map(sd=>`<h4>${sd}</h4>`+IDX.areas.filter(a=>a.sido===sd).map(a=>`<span>${a.n}</span>`+KEYS.map(k=>{ const g=d[a.id+'|'+k]||''; return `<button data-dex="${a.id}|${k}" class="${g==='F'?'f':g?'c':''}" aria-label="${a.n} ${ITEMS[k].n}${g?' '+g:''}">${g==='F'?'×':g}</button>`; }).join('')).join('')).join('')}</div></details>`; };
 const wkLeft=()=>{ const ms=Date.parse(WK()+'T00:00:00+09:00')+7*864e5-Date.now(), d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5); return d?`${d}일 ${h}시간`:`${h}시간`; };
 const rkInfo=()=>{ const T=J.top||[], c=T[9]; return `<div class="box rkinfo"><b>⏳ 이번 주 마감까지 ${wkLeft()}</b><p>${c?`10위 커트라인 월평균 <b>${won(c.avg)}</b>`:`지금 ${T.length}명. 10명이 차기 전이라 올리면 바로 순위권이다`}</p><p class="hint">보상 · 👑 1위 금관 · 🥈 2위 은메달 · 🥉 3위 동메달 · 1~3위는 🏛️ 명예의 전당에 남는다</p></div>`; };
 const wkPick=()=>{ const r=rng([...WK()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,11)); return {area:IDX.areas[Math.floor(r()*IDX.areas.length)], item:KEYS[Math.floor(r()*KEYS.length)], k:r()}; };   // 주마다 모두에게 같은 동네·업종·매물
@@ -1102,6 +1110,7 @@ function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; 
   const AL=lsGet('sim-alley',[]); AL.unshift({a:AREA.id, no:String(SPOTS[sel].no), it:S.item, g:S.res.grade, m:n, d:S.dead?1:0, avg:Math.round(avg)}); lsSet('sim-alley',AL.slice(0,40));
   RUNS.unshift({item:IT.n, spot:AREA.n+' '+SPOTS[sel].n, brand:S.brand, grade:S.res.grade, avg:Math.round(avg)}); RUNS=RUNS.slice(0,8);
   try { localStorage.setItem('sim-runs', JSON.stringify(RUNS)); } catch(e){}
+  { const d=dexAll(); S.dexNew=dexPut(d,AREA.id,S.item,S.dead?'F':S.res.grade); lsSet('sim-dex',d); S.dexCnt=dexN(d).length; }
   S.qGot=qCheck({dead:S.dead, n, g:S.res.grade, avg, plus:P.filter(p=>p>0).length, sido:AREA.sido, wk:S.wkOk, item:S.item});
   epSave().then(rkUp);
   $('hud').hidden=true; render(); draw(); }
@@ -1276,7 +1285,7 @@ function render(){
     <div class="pk"><span>머리색</span><div>${HAIR.map((c,i)=>`<button data-cv="hair:${i}" class="${CHAR.hair===i?'sel':''}" style="background:${c}" aria-label="머리색 ${i+1}"></button>`).join('')}</div></div>
     <div class="pk"><span>옷 색</span><div>${SHIRT.map((c,i)=>`<button data-cv="shirt:${i}" class="${CHAR.shirt===i?'sel':''}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('')}</div></div>
     <div class="box me">${evoStrip()}${CHAR.runs?`<p class="hint">지금까지 ${CHAR.runs}판</p>`:''}</div>
-    ${qBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
+    ${qBox()}${dexBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
     `,'','',`<h2>무엇을 열까</h2>
     <div class="items">${KEYS.map(k=>`<button data-item="${k}" class="${k===S.item?'sel':''} ${ITEMS[k].un?'un':''}"><b>${ITEMS[k].ic}</b>${ITEMS[k].n}</button>`).join('')}</div>
     ${meter()}<p class="hint">${IT.d.split('. ')[0].replace(/([^.])$/,'$1.')}</p>
@@ -1423,7 +1432,7 @@ function render(){
     S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}</span></p></div>
-    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 의뢰 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
+    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 의뢰 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b></div>
@@ -1516,6 +1525,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
+  if(b.dataset.dex){ const [a,it]=b.dataset.dex.split('|'); fresh(); if(ITEMS[it]) setItem(it); S.area=a; return loadArea(); }
   if(b.dataset.own){ const k=b.dataset.own, st=lsGet('sim-own',{}), o=st[k]; delete st[k]; lsSet('sim-own',st); fresh(); if(o&&ITEMS[o.it]) setItem(o.it); S.area=k.split('|')[0]; return loadArea(); }
   if(b.id==='jeo1') return openJeo('bang'); if(b.id==='jeo5') return openJeo('ju'); if(b.id==='rank5'){ JR='top'; return openJeo('bang'); } if(b.dataset.wkgo) return wkGo();
   if(b.dataset.try){ setItem(b.dataset.try); prep(); render(); return draw(); }
