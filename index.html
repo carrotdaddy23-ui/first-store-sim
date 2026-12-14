@@ -658,7 +658,7 @@ function drawChar(g,x,y,k,o){ const C=o.c||CHAR, st=o.stage, ph=o.ph||0, sil=o.s
     else { F('#f29a9a',-6,-17,2,2); F('#f29a9a',3,-17,2,2); F('#2b2b2b',-2,-16,3,1); if(o.mood==='happy') F('#2b2b2b',-1,-15,1,1); } }
   g.restore(); }
 function paintChars(){ document.querySelectorAll('canvas.ch').forEach(c => { const k=+c.dataset.k, d=devicePixelRatio||1, w=24*k, h=38*k; c.style.width=w+'px'; c.style.height=h+'px'; c.width=w*d; c.height=h*d;
-  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood,c:c.dataset.c?(([hair,style,shirt])=>({hair,style,shirt}))(c.dataset.c.split('.').map(Number)):null}); const ht=c.dataset.sil==='1'?0:c.dataset.c?+c.dataset.c.split('.')[3]||0:CHAR.hat; if(HATS[ht]){ g.font=Math.round(11*k)+'px sans-serif'; g.textAlign='center'; g.fillText(HATS[ht],w/2,h-2*k-27*k); } }); }
+  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood,c:c.dataset.c?(([hair,style,shirt])=>({hair,style,shirt}))(c.dataset.c.split('.').map(Number)):null}); const ht=c.dataset.sil==='1'?0:c.dataset.c?+c.dataset.c.split('.')[3]||0:CHAR.hat; if(HATS[ht]){ g.font=Math.round(11*k)+'px sans-serif'; g.textAlign='center'; g.fillText(HATS[ht],w/2,h-2*k-27*k); } }); gPaint(); }
 const chv=(st,k,mood,sil,c)=>`<canvas class="ch" data-c="${c||''}" data-st="${st}" data-k="${k}" data-mood="${mood||''}" data-sil="${sil?1:0}" aria-hidden="true"></canvas>`;
 const evoStrip=()=>`<div class="evo">${[1,2,3,4,5,6].map(i=>`<div class="${i===stageOf()?'now':''}">${chv(i,1,'',i>stageOf())}${i>stageOf()?'???':STN[i]}</div>`).join('')}</div>`;
 // 큰 머리 두 등신 캐릭터. y 는 발바닥
@@ -812,7 +812,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v3.9', NEWS=[
+const VER='v4.0', NEWS=[
+['v4.0','12월 14일','구글 계정으로 이어 하기. 다른 기기에서도 엽전과 순위가 따라온다'],
 ['v3.9','12월 14일','주막에서 좌판을 뺐다. 주막은 떠드는 글만 남는다'],
 ['v3.8','12월 14일','주막 글에도 내 사장 이름이 나온다'],
 ['v3.7','12월 14일','엽전과 꾸미기 상점: 한 판을 끝내면 엽전을 받고, 모자와 새 머리색·옷 색을 산다'],
@@ -843,6 +844,12 @@ const dexN=d=>Object.keys(d).filter(k=>d[k]!=='F'&&ITEMS[k.split('|')[1]]&&IDX.a
 const dexBox=()=>{ const d=dexAll(), ok=dexN(d), T=IDX.areas.length*KEYS.length, ni=new Set(ok.map(k=>k.split('|')[1])).size, na=new Set(ok.map(k=>k.split('|')[0])).size;
   return `<details class="box dex"><summary>🗺️ 정복 지도 <b>${Math.floor(ok.length/T*100)}%</b> · ${T}칸 중 ${ok.length}칸</summary><p class="hint">1년을 버틴 동네·업종 조합이 채워진다. 글자는 받은 등급, ×는 폐업한 자리다. 칸을 누르면 그 자리로 간다. 업종 ${ni}/${KEYS.length} · 동네 ${na}/${IDX.areas.length}</p>
   <div class="dexg" style="grid-template-columns:4.6em repeat(${KEYS.length},1fr)"><span></span>${KEYS.map(k=>`<span title="${ITEMS[k].n}">${ITEMS[k].ic}</span>`).join('')}${['서울','경기','인천'].map(sd=>`<h4>${sd}</h4>`+IDX.areas.filter(a=>a.sido===sd).map(a=>`<span>${a.n}</span>`+KEYS.map(k=>{ const g=d[a.id+'|'+k]||''; return `<button data-dex="${a.id}|${k}" class="${g==='F'?'f':g?'c':''}" aria-label="${a.n} ${ITEMS[k].n}${g?' '+g:''}">${g==='F'?'×':g}</button>`; }).join('')).join('')).join('')}</div></details>`; };
+const GID='1006162842439-b1dve42tfrcb6f2vlh9v1440naqjh8vv.apps.googleusercontent.com';
+function gPaint(){ const e=$('gbtn'); if(!e||e.firstChild||!GID) return; if(!window.google||!google.accounts){ if(!gPaint.s){ gPaint.s=document.createElement('script'); gPaint.s.src='https://accounts.google.com/gsi/client'; gPaint.s.onload=gPaint; document.head.appendChild(gPaint.s); } return; }
+  if(!gPaint.i){ gPaint.i=1; google.accounts.id.initialize({client_id:GID, callback:r=>post('/login',{cred:r.credential}).then(j=>{ if(j&&j.dev){ lsSet('sim-g',1); if(j.dev!==DEV) lsSet('sim-dev',j.dev); location.reload(); } else toast('로그인하지 못했다. 잠시 뒤에 다시 해 본다',3000); })}); }
+  google.accounts.id.renderButton(e,{theme:'outline',size:'large',text:'continue_with',locale:'ko'}); }
+const gBox=()=>!CAN||!GID?'':lsGet('sim-g',0)?'<div class="box"><b>✅ 구글 계정에 이어 놓았다</b><p class="hint">다른 기기에서도 같은 계정으로 들어오면 엽전, 산 꾸미기, 순위가 따라온다.</p><button id="gout">이 기기에서 로그아웃</button><p class="hint">로그아웃하면 이 기기는 새 손님으로 시작한다. 계정의 기록은 남는다.</p></div>'
+  :'<div class="box"><b>구글 계정으로 이어 하기</b><div id="gbtn"></div><p class="hint">로그인하면 엽전, 산 꾸미기, 순위를 다른 기기에서도 이어 한다. 이메일·이름·사진은 저장하지 않고, 계정을 구분하는 값만 알아볼 수 없게 바꿔 저장한다. 다른 기기에서 이미 로그인한 계정이면 이 기기의 엽전과 순위 대신 그 계정의 기록을 불러온다. <a href="privacy.html">개인정보처리방침</a></p></div>';
 const wkLeft=()=>{ const ms=Date.parse(WK()+'T00:00:00+09:00')+7*864e5-Date.now(), d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5); return d?`${d}일 ${h}시간`:`${h}시간`; };
 const rkInfo=()=>{ const T=J.top||[], c=T[9]; return `<div class="box rkinfo"><b>⏳ 이번 주 마감까지 ${wkLeft()}</b><p>${c?`10위 커트라인 월평균 <b>${won(c.avg)}</b>`:`지금 ${T.length}명. 10명이 차기 전이라 올리면 바로 순위권이다`}</p><p class="hint">보상 · 👑 1위 금관 · 🥈 2위 은메달 · 🥉 3위 동메달 · 1~3위는 🏛️ 명예의 전당에 남는다</p></div>`; };
 const wkPick=()=>{ const r=rng([...WK()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,11)); return {area:IDX.areas[Math.floor(r()*IDX.areas.length)], item:KEYS[Math.floor(r()*KEYS.length)], k:r()}; };   // 주마다 모두에게 같은 동네·업종·매물
@@ -1292,7 +1299,7 @@ function render(){
     <div class="pk"><span>머리색</span><div>${HAIR.slice(0,FREE.h).map((c,i)=>`<button data-cv="hair:${i}" class="${CHAR.hair===i?'sel':''}" style="background:${c}" aria-label="머리색 ${i+1}"></button>`).join('')}</div></div>
     <div class="pk"><span>옷 색</span><div>${SHIRT.slice(0,FREE.s).map((c,i)=>`<button data-cv="shirt:${i}" class="${CHAR.shirt===i?'sel':''}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('')}</div></div>
     <div class="box me">${evoStrip()}${CHAR.runs?`<p class="hint">지금까지 ${CHAR.runs}판</p>`:''}</div>
-    ${qBox()}${dexBox()}${shopBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
+    ${qBox()}${dexBox()}${shopBox()}${gBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
     `,'','',`<h2>무엇을 열까</h2>
     <div class="items">${KEYS.map(k=>`<button data-item="${k}" class="${k===S.item?'sel':''} ${ITEMS[k].un?'un':''}"><b>${ITEMS[k].ic}</b>${ITEMS[k].n}</button>`).join('')}</div>
     ${meter()}<p class="hint">${IT.d.split('. ')[0].replace(/([^.])$/,'$1.')}</p>
@@ -1528,6 +1535,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.menu) return startMenu(b.dataset.menu);
   if(b.id==='inst'&&INST){ const p=INST; INST=null; p.prompt(); p.userChoice.then(()=>render(),()=>render()); return; }
   if(b.dataset.cv){ const [k,v]=b.dataset.cv.split(':'); CHAR[k]=+v; saveChar(); chSync(); return render(); }
+  if(b.id==='gout'){ lsSet('sim-g',0); lsSet('sim-dev',''); return location.reload(); }
   if(b.dataset.wear){ const id=b.dataset.wear, n=+id[1]; if(id[0]==='t') CHAR.hat=CHAR.hat===n?0:n; else CHAR[id[0]==='h'?'hair':'shirt']=n; S.shopOpen=1; S.shopMsg=''; saveChar(); chSync(); return render(); }
   if(b.dataset.buy){ const id=b.dataset.buy; S.shopOpen=1; if(J.coin.bal<PRICE(id)){ S.buyQ=''; S.shopMsg=`엽전이 ${PRICE(id)-J.coin.bal} 모자란다. 한 판 더 하면 모인다.`; return render(); } if(S.buyQ!==id){ S.buyQ=id; S.shopMsg=''; return render(); }
     S.buyQ=''; return post('/shop',{buy:id}).then(j=>{ if(j&&j.coin){ J.coin=j.coin; const n=+id[1]; if(id[0]==='t') CHAR.hat=n; else CHAR[id[0]==='h'?'hair':'shirt']=n; saveChar(); chSync(); S.shopMsg='샀다. 바로 썼다.'; } else S.shopMsg='사지 못했다. 잠시 뒤에 다시 해 본다.'; render(); }); }
