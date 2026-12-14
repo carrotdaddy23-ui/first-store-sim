@@ -43,6 +43,7 @@ header p{margin:2px 0 0;color:var(--sub);font-size:14px}
 .own{margin:4px 0;font-weight:600} .dc{font-style:normal;margin-left:3px} .wn{font-style:normal;font-family:var(--body,inherit);font-size:11px;font-weight:400;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:0 5px;margin-left:4px;white-space:nowrap}
 .fwk{margin:12px 0 4px;font-family:var(--display);font-weight:400;font-size:16px} .epm{padding:1px 6px;font-size:12px;min-height:0}
 .news{margin:-4px 0 4px;font-size:14px}.news summary{cursor:pointer;display:inline-block;padding:4px 12px;border:1px solid var(--line);border-radius:99px;list-style:none}.news summary::-webkit-details-marker{display:none}.news ul{margin:8px 0 0;padding:10px 12px 10px 28px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px;max-height:260px;overflow:auto;text-align:left}.quest p,.rkinfo p{margin:0}.quest p.ok{opacity:.55;text-decoration:line-through}
+.shop summary{cursor:pointer;font-weight:600}.shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}.shopg button{display:grid;justify-items:center;gap:2px;padding:8px 4px;font-size:13px}.shopg button b{font-size:22px;line-height:1}.shopg button i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}.shopg button small{color:var(--sub)}.shopg button.no{opacity:.55}.rk.coin b{color:var(--accent)}
 .dex summary{cursor:pointer;font-weight:600}.dexg{display:grid;gap:2px;max-width:440px;font-size:11px;align-items:center}.dexg h4{grid-column:1/-1;margin:8px 0 2px;font-size:13px}.dexg span{text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dexg button{padding:0;min-height:0;min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:3px;background:none;font-size:10px;line-height:1;color:inherit}.dexg button.c{background:var(--good);border-color:var(--good);color:#fff;font-weight:700}.dexg button.f{background:var(--line)}
 .myrk{margin:6px 0;font-family:var(--display);font-size:17px} .myrk.dn{color:var(--bad)} .myrk small,.rk small{display:block;font-family:var(--body,inherit);font-size:12.5px;color:var(--sub);margin-top:2px}
 .app[data-ph="1"] .panel h2{font-size:26px}
@@ -613,7 +614,7 @@ function confetti(n){ if(RM) return; const c=$('fx'), g=c.getContext('2d'), d=de
 const LVX=[0,400,1200,2500,4500,7500,11500,16500,23000,32000];      // 경험치: 버틴 달 100, 흑자 달 +100, 퀘스트 150, 선택 50, 사장의 한 수 30. 판이 끝나도 이어진다
 // 내 캐릭터. 레벨이 오르면 모습이 바뀐다(진화). 브라우저에 저장돼 다음 판에 이어 자란다
 const STG=[1,1,2,2,3,3,4,4,5,6], STN=['','퇴사 전 회사원','초보 사장','동네 사장','골목 대장','장사 달인','장사의 신'];
-let CHAR={name:'',hair:0,style:0,shirt:1,xp:0,runs:0};
+let CHAR={name:'',hair:0,style:0,shirt:1,hat:0,xp:0,runs:0};
 try{ Object.assign(CHAR, JSON.parse(localStorage.getItem('sim-char')||'{}')); }catch(e){}
 const saveChar=()=>{ try{ localStorage.setItem('sim-char',JSON.stringify(CHAR)); }catch(e){} };
 const LVN=['초보 사장','새내기 사장','동네 사장','단골 부자','골목 대장','상권 유망주','상권 터줏대감','장사 고수','장사 달인','장사의 신'];
@@ -626,7 +627,7 @@ function gain(x){ S.xp+=x; CHAR.xp+=x; const l=lvOf(CHAR.xp); if(l>S.lv){ const 
   if(ev){ toast('<b>진화: '+STN[STG[l-1]]+'</b>'+(CHAR.name||'내 캐릭터')+'의 모습이 달라졌다', 3000); confetti(50); } } }
 function quest(id){ if(S.q[id]) return; S.q[id]=1; pops.push({t:0,v:'퀘스트 완료!',k:1}); gain(150); paintQuest(); }
 function paintQuest(){ const u=$('quest'); if(u) u.innerHTML=QUESTS.map(([id,t])=>`<li class="${S.q[id]?'done':''}">${t}</li>`).join(''); }
-const SHIRT=['#e24a4a','#3f8fe0','#4fb06a','#f2a900','#9a6be0','#ef7fb0'], HAIR=['#3b2f2f','#6b4423','#c98a2b','#22324d'];
+const SHIRT=['#e24a4a','#3f8fe0','#4fb06a','#f2a900','#9a6be0','#ef7fb0','#222b3a','#16a3a3','#8a5a2b','#f4f1e8'], HAIR=['#3b2f2f','#6b4423','#c98a2b','#22324d','#d9d9d9','#e8739f','#4a90d9','#2f9e62','#8e5bd0','#f0dc9a'];
 function spawn(r){ if(scene.length>14) return;
   for(let i=0;i<Math.min(4,Math.ceil(r.hall/(IT.un?8:Math.max(3,IT.cap[0]/12))));i++){ const d=Math.random()<.5?1:-1; scene.push({x:d>0?-12-Math.random()*90:-1, off:Math.random()*90, d, v:38+Math.random()*26, c:SHIRT[Math.floor(Math.random()*6)], h:HAIR[Math.floor(Math.random()*4)], ph:Math.random()*6}); }
   for(let i=0;i<Math.min(2,r.del/6);i++) scene.push({x:null, d:Math.random()<.5?1:-1, v:120, r:1, c:'#e24a4a', h:'#22324d', ph:0});
@@ -657,7 +658,7 @@ function drawChar(g,x,y,k,o){ const C=o.c||CHAR, st=o.stage, ph=o.ph||0, sil=o.s
     else { F('#f29a9a',-6,-17,2,2); F('#f29a9a',3,-17,2,2); F('#2b2b2b',-2,-16,3,1); if(o.mood==='happy') F('#2b2b2b',-1,-15,1,1); } }
   g.restore(); }
 function paintChars(){ document.querySelectorAll('canvas.ch').forEach(c => { const k=+c.dataset.k, d=devicePixelRatio||1, w=24*k, h=38*k; c.style.width=w+'px'; c.style.height=h+'px'; c.width=w*d; c.height=h*d;
-  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood,c:c.dataset.c?(([hair,style,shirt])=>({hair,style,shirt}))(c.dataset.c.split('.').map(Number)):null}); }); }
+  const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false; drawChar(g,w/2,h-2*k,k,{stage:+c.dataset.st,sil:c.dataset.sil==='1',mood:c.dataset.mood,c:c.dataset.c?(([hair,style,shirt])=>({hair,style,shirt}))(c.dataset.c.split('.').map(Number)):null}); const ht=c.dataset.sil==='1'?0:c.dataset.c?+c.dataset.c.split('.')[3]||0:CHAR.hat; if(HATS[ht]){ g.font=Math.round(11*k)+'px sans-serif'; g.textAlign='center'; g.fillText(HATS[ht],w/2,h-2*k-27*k); } }); }
 const chv=(st,k,mood,sil,c)=>`<canvas class="ch" data-c="${c||''}" data-st="${st}" data-k="${k}" data-mood="${mood||''}" data-sil="${sil?1:0}" aria-hidden="true"></canvas>`;
 const evoStrip=()=>`<div class="evo">${[1,2,3,4,5,6].map(i=>`<div class="${i===stageOf()?'now':''}">${chv(i,1,'',i>stageOf())}${i>stageOf()?'???':STN[i]}</div>`).join('')}</div>`;
 // 큰 머리 두 등신 캐릭터. y 는 발바닥
@@ -811,7 +812,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v3.6', NEWS=[
+const VER='v3.7', NEWS=[
+['v3.7','12월 14일','엽전과 꾸미기 상점: 한 판을 끝내면 엽전을 받고, 모자와 새 머리색·옷 색을 산다'],
 ['v3.6','12월 14일','정복 지도: 1년을 버틴 동네·업종 칸이 채워진다. 605칸을 다 채워 보자'],
 ['v3.5','12월 9일','순위에 내 사장 이름이 나온다. 이름을 바꾸면 순위표도 바로 바뀐다'],
 ['v3.4','12월 9일','새 소식 창, 오늘의 퀘스트 3개, 순위표에 마감 시간과 10위 커트라인'],
@@ -829,7 +831,7 @@ const quests=()=>{ const r=rng([...DAY()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,5
   return [['아무 자리에서나 한 판을 끝낸다',()=>true],[`오늘의 업종 ${ITEMS[k].ic} ${ITEMS[k].n} 가게를 한 판 한다`,x=>x.item===k],h]; };
 const qState=()=>{ const q=lsGet('sim-q',{}); return q.d===DAY()?q:{d:DAY(),done:[0,0,0]}; };
 const qStreak=()=>{ const t=lsGet('sim-qs',{n:0}), y=new Date(Date.now()+9*3600e3-864e5).toISOString().slice(0,10); return t.last===DAY()||t.last===y?t.n:0; };
-function qCheck(r){ const Q=quests(), q=qState(), was=q.done.join(''), got=[]; Q.forEach((x,i)=>{ if(!q.done[i]&&x[1](r)){ q.done[i]=1; got.push(x[0]); } }); lsSet('sim-q',q);
+function qCheck(r){ const Q=quests(), q=qState(), was=q.done.join(''), got=[]; S.qIdx=[]; Q.forEach((x,i)=>{ if(!q.done[i]&&x[1](r)){ q.done[i]=1; got.push(x[0]); S.qIdx.push(i); } }); lsSet('sim-q',q);
   if(was!=='111'&&q.done.join('')==='111') lsSet('sim-qs',{last:DAY(),n:qStreak()+1}); return got; }
 const qBox=()=>{ const Q=quests(), q=qState(), n=q.done.reduce((a,b)=>a+b,0), st=qStreak(), h=24-new Date(Date.now()+9*3600e3).getUTCHours();
   return `<div class="box quest"><b>📋 오늘의 퀘스트 ${n}/3${st?` <i class="wn">🔥 ${st}일 연속</i>`:''}</b>${Q.map((x,i)=>`<p class="${q.done[i]?'ok':''}">${q.done[i]?'✅':'⬜'} ${x[0]}</p>`).join('')}<p class="hint">${n===3?'오늘 퀘스트를 다 채웠다. ':'세 개를 다 채우면 연속 도장이 하루 는다. '}${h}시간 안에 새 퀘스트로 바뀐다.</p></div>`; };
@@ -847,15 +849,27 @@ const PLN={bang:'순위방',so:'소문',ju:'주막'};
 const JERR={limit:'오늘은 말을 많이 했다. 내일 다시 온다.',link:'링크는 올릴 수 없다.',phone:'전화번호는 올릴 수 없다.',contact:'메신저 아이디나 연락처는 올릴 수 없다.',ad:'영업 글은 올릴 수 없다.',word:'거친 말은 올릴 수 없다.',ban:'이 기기는 글쓰기가 막혔다.',len:'120자까지 쓸 수 있다.'};
 const CROWN=30;   // 캐릭터 발에서 머리 위까지(배율 1일 때)
 let JR='top', J=null, JT='bang', JREF='', JSAY=-1, jTimer=0, jRaf=0, jWalk=[], jMe=0;
-const myCh=()=>stageOf()+'.'+CHAR.hair+'.'+CHAR.style+'.'+CHAR.shirt;
+const myCh=()=>stageOf()+'.'+CHAR.hair+'.'+CHAR.style+'.'+CHAR.shirt+'.'+(CHAR.hat||0);
+const HATS=['','🧢','👒','🎩','🎓','⛑️','🎄'], FREE={h:4,s:6};
+const SHOP=[['t1','야구 모자'],['t2','밀짚모자'],['t3','신사 모자'],['t4','학사모'],['t5','안전모'],['t6','12월 한정 트리'],['h4','은발'],['h5','분홍 머리'],['h6','파랑 머리'],['h7','초록 머리'],['h8','보라 머리'],['h9','밝은 금발'],['s6','검정 옷'],['s7','청록 옷'],['s8','갈색 옷'],['s9','흰 옷']];
+const PRICE=id=>id[0]==='t'?[0,200,200,300,300,250,250][+id[1]]:150, owned=id=>((J&&J.coin&&J.coin.own)||'').split(',').includes(id);
+const worn=id=>id[0]==='t'?CHAR.hat===+id[1]:id[0]==='h'?CHAR.hair===+id[1]:CHAR.shirt===+id[1];
+const shopIc=id=>id[0]==='t'?`<b>${HATS[+id[1]]}</b>`:`<i style="background:${(id[0]==='h'?HAIR:SHIRT)[+id[1]]}"></i>`;
+const shopBox=()=>{ if(!CAN) return ''; const c=J&&J.coin; if(!c) return '<div class="box"><b>🪙 엽전</b><p class="hint">장부를 불러오는 중</p></div>';
+  return `<details class="box shop"${S.shopOpen?' open':''}><summary>🪙 엽전 <b>${c.bal}</b> · 꾸미기 상점</summary><p class="hint">한 판을 끝내면 등급만큼 엽전을 받는다(하루 다섯 판까지). 퀘스트와 정복 지도 새 칸도 엽전이 된다. 산 것은 순위표와 저잣거리에서 남에게도 보인다.</p>
+  <div class="shopg">${SHOP.filter(x=>x[0]!=='t6'||new Date(Date.now()+9*3600e3).getUTCMonth()===11||owned('t6')).map(([id,n])=>{ const o=owned(id), w=worn(id), p=PRICE(id);
+    return `<button ${o?`data-wear="${id}"`:`data-buy="${id}"`} class="${w?'sel':''} ${!o&&c.bal<p?'no':''}">${shopIc(id)}<span>${n}</span><small>${o?(w?(id[0]==='t'?'벗기':'쓰는 중'):'쓰기'):S.buyQ===id?'한 번 더 누르면 산다':'🪙 '+p}</small></button>`; }).join('')}</div>${S.shopMsg?`<p class="hint">${S.shopMsg}</p>`:''}</details>`; };
+const chSync=()=>{ if(CAN) post('/name',{cn:CHAR.name||'',ch:myCh()}).then(loadStreet); };
+const coinTxt=c=>c&&c.got?`🪙 엽전 <b>+${c.got}</b><small>${Object.entries(c.parts.reduce((m,p)=>(m[p[0]]=(m[p[0]]||0)+p[1],m),{})).map(p=>p[0]+' '+p[1]).join(' · ')} · 지금 ${c.bal}</small>`:c?`🪙 엽전 ${c.bal}<small>오늘 받을 수 있는 만큼 다 받았다</small>`:'';
+
 const myLast=()=>{ const x=lsGet('sim-alley',[])[0]; return x&&ITEMS[x.it]&&/^[a-z]{2,20}$/.test(x.a)?x.it+'.'+x.a+'.'+x.m+'.'+(x.d?1:0):''; };
 const lastTxt=l=>{ if(!l) return ''; const [it,a,m,d]=l.split('.'), ar=IDX.areas.find(x=>x.id===a); return ITEMS[it]&&ar?`${ar.n} ${ITEMS[it].n} ${+d?m+'개월 만에 폐업':m+'개월 버팀'}`:''; };
 const ago=ts=>{ const m=Math.floor((Date.now()-ts)/60e3); return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'; };
-const chc=ch=>{ const [st,h,sy,sh]=ch.split('.').map(Number); return chv(st,1,'',0,(h%HAIR.length)+'.'+sy+'.'+(sh%SHIRT.length)); };
+const chc=ch=>{ const [st,h,sy,sh,ht]=ch.split('.').map(Number); return chv(st,1,'',0,(h%HAIR.length)+'.'+sy+'.'+(sh%SHIRT.length)+'.'+(ht||0)); };
 async function loadStreet(){ if(!CAN||document.hidden) return; try{ const j=await (await fetch(API+'/street?dev='+DEV)).json(); if(j&&j.posts){ const ch=JSON.stringify(j)!==JSON.stringify(J); J=j; if(ch&&!$('jeo').hidden){ jPeople(); paintBody(); } if(ch&&S&&S.phase===1&&SEQ[S.p1||0]===0) render(); const e5=$('rk5'); if(e5&&S&&S.rk) e5.innerHTML=rkTxt(); } }catch(e){} }
 function jPeople(){ const seen={}, L=[], r=rng(77);
-  (J?[...J.posts,...(J.top||[]),...J.rank]:[]).forEach(p=>{ if(seen[p.nm]||L.length>=8) return; seen[p.nm]=1; const [st,h,sy,sh]=p.ch.split('.').map(Number); L.push({st,dc:p.dc||'',c:{hair:h%HAIR.length,style:sy,shirt:sh%SHIRT.length}}); });
-  while(L.length<6) L.push({st:1+Math.floor(r()*3),c:{hair:Math.floor(r()*HAIR.length),style:Math.floor(r()*3),shirt:Math.floor(r()*SHIRT.length)}});
+  (J?[...J.posts,...(J.top||[]),...J.rank]:[]).forEach(p=>{ if(seen[p.nm]||L.length>=8) return; seen[p.nm]=1; const [st,h,sy,sh,ht]=p.ch.split('.').map(Number); L.push({st,ht:ht||0,dc:p.dc||'',c:{hair:h%HAIR.length,style:sy,shirt:sh%SHIRT.length}}); });
+  while(L.length<6) L.push({st:1+Math.floor(r()*3),c:{hair:Math.floor(r()*FREE.h),style:Math.floor(r()*3),shirt:Math.floor(r()*FREE.s)}});
   jWalk=L.map((p,i)=>({...p,x:jWalk[i]?jWalk[i].x:r()*360,dir:r()<.5?-1:1,v:.012+r()*.018,ph:r()*6,y:Math.floor(r()*3)*5})); }
 function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight, dt=Math.min(60,ts-(jTick.l||ts)); jTick.l=ts;
   if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); } const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.imageSmoothingEnabled=false;
@@ -867,8 +881,8 @@ function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelR
     g.fillStyle=['#c2332f','#3f8fe0','#4fb06a','#9a6be0'][i]; g.fillRect(x-bw/2-4,by-56,bw+8,14); g.fillStyle='#fff'; for(let q=8;q<bw;q+=16) g.fillRect(x-bw/2-4+q,by-56,8,14);
     if(on){ g.fillStyle='#f2a900'; g.fillRect(x-bw/2-4,by-1,bw+8,4); }
     g.font='400 '+(on?18:15)+'px Jua, sans-serif'; g.textAlign='center'; g.fillStyle=on?(night?'#ffd84a':'#a35a00'):night?'#fff':'#3b2f2f'; g.fillText(PLN[k],x,by-63); });
-  jWalk.forEach(p=>{ p.x+=p.v*p.dir*dt; p.ph+=dt*.012; if(p.x<-20) p.dir=1; if(p.x>w+20) p.dir=-1; drawChar(g,p.x,h-6-p.y,1.4,{stage:p.st,ph:p.ph,dir:p.dir,c:p.c}); if(DCT[(p.dc||'')[0]]){ g.font='13px sans-serif'; g.textAlign='center'; g.fillText(DCT[p.dc[0]][0],p.x,h-6-p.y-CROWN*1.4); } });
-  const tx=K.indexOf(JT)*cw+cw/2; jMe=jMe?jMe+(tx-jMe)*Math.min(1,dt/160):tx; drawChar(g,jMe,h-3,2,{stage:stageOf(),ph:Math.abs(tx-jMe)>2?ts*.012:0,dir:tx<jMe?-1:1}); { const c=DCT[((J&&J.mine&&J.mine.dc)||'')[0]]; if(c){ g.font='17px sans-serif'; g.textAlign='center'; g.fillText(c[0],jMe,h-3-CROWN*2); } }
+  jWalk.forEach(p=>{ p.x+=p.v*p.dir*dt; p.ph+=dt*.012; if(p.x<-20) p.dir=1; if(p.x>w+20) p.dir=-1; drawChar(g,p.x,h-6-p.y,1.4,{stage:p.st,ph:p.ph,dir:p.dir,c:p.c}); if(DCT[(p.dc||'')[0]]){ g.font='13px sans-serif'; g.textAlign='center'; g.fillText(DCT[p.dc[0]][0],p.x,h-6-p.y-CROWN*1.4); } else if(HATS[p.ht]){ g.font='13px sans-serif'; g.textAlign='center'; g.fillText(HATS[p.ht],p.x,h-6-p.y-27*1.4); } });
+  const tx=K.indexOf(JT)*cw+cw/2; jMe=jMe?jMe+(tx-jMe)*Math.min(1,dt/160):tx; drawChar(g,jMe,h-3,2,{stage:stageOf(),ph:Math.abs(tx-jMe)>2?ts*.012:0,dir:tx<jMe?-1:1}); { const c=DCT[((J&&J.mine&&J.mine.dc)||'')[0]]; if(c){ g.font='17px sans-serif'; g.textAlign='center'; g.fillText(c[0],jMe,h-3-CROWN*2); } else if(HATS[CHAR.hat]){ g.font='19px sans-serif'; g.textAlign='center'; g.fillText(HATS[CHAR.hat],jMe,h-3-27*2); } }
   if(!RM) jRaf=requestAnimationFrame(jTick); }
 function feed(f,none){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=>!hid[p.id]&&(!f||f(p)));   // 어디서 썼든 주막 한 흐름에 모아 보여 준다
   return L.length?`<ul class="feed">${L.map(p=>{ const q=p.pl==='so'&&DL.find(d=>qid(d)===p.ref), lt=lastTxt(p.last);
@@ -1098,7 +1112,7 @@ function loop(ts){ if(S.phase!==4) return; const dt=Math.min(100,ts-(S.last||ts)
   try{ drawScene(dt); }catch(e){ console.error(e); }   // 풍경 그림이 탈 나도 장사는 계속 돈다
   if(S.phase===4){ paintDay(); draw(); requestAnimationFrame(loop); } }
 const shopName=()=>((S&&S.sname)||'').trim()||(CHAR.name?CHAR.name+'네 ':'우리 ')+IT.n;
-function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
+function finish(){ S.coin=null; CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
   setTimeout(() => { if(S.phase!==5) return; if(S.dead){ const P=$('panel'); P.classList.add('shake'); setTimeout(()=>P.classList.remove('shake'),600); } else if('SAB'.includes(S.res.grade)) confetti(130); }, 450); const P=S.months.map(m=>m.profit), n=P.length, sum=P.reduce((a,b)=>a+b,0), avg=sum/n, last3=P.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,n);
   const i=S.inv, depr=(i.interior+i.equip+i.sign+i.furn+i.fran)/5*n/12, tax=incomeTax(sum-depr-150);
   // 지금 접으면: 보증금은 돌려받고, 권리금은 절반만, 설비는 20%만 건진다고 본다(가정). 원상복구비와 남은 대출을 뺀다
@@ -1106,7 +1120,7 @@ function finish(){ CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; 
   S.res={sum, avg, last3, depr, tax, exit, net:(sum-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
   S.wkOk=!!(CAN&&CH&&CH.wk===WK()&&CH.area===AREA.id&&CH.item===S.item&&sel===Math.floor(CH.k*SPOTS.length));
   if(S.wkOk){ const my=lsGet('sim-wk',{}); if(my.wk!==CH.wk||avg>my.avg) lsSet('sim-wk',{wk:CH.wk,avg:Math.round(avg)}); }
-  const rkUp=id=>{ if(CAN&&id) post('/rank',{ep:id,ch:myCh(),cn:CHAR.name||'',wk:S.wkOk?1:0}).then(j=>{ if(j&&j.pos){ S.rk=j; lsSet('sim-rk',{wk:WK(),pos:j.pos}); const e=$('rk5'); if(e) e.innerHTML=rkTxt(); loadStreet(); } }); };
+  const rkUp=id=>{ if(CAN&&id) post('/rank',{ep:id,ch:myCh(),cn:CHAR.name||'',wk:S.wkOk?1:0,q:S.qIdx||[]}).then(j=>{ if(j&&j.pos){ S.rk=j; if(j.coin){ S.coin=j.coin; const c5=$('coin5'); if(c5) c5.innerHTML=coinTxt(j.coin); } lsSet('sim-rk',{wk:WK(),pos:j.pos}); const e=$('rk5'); if(e) e.innerHTML=rkTxt(); loadStreet(); } }); };
   const AL=lsGet('sim-alley',[]); AL.unshift({a:AREA.id, no:String(SPOTS[sel].no), it:S.item, g:S.res.grade, m:n, d:S.dead?1:0, avg:Math.round(avg)}); lsSet('sim-alley',AL.slice(0,40));
   RUNS.unshift({item:IT.n, spot:AREA.n+' '+SPOTS[sel].n, brand:S.brand, grade:S.res.grade, avg:Math.round(avg)}); RUNS=RUNS.slice(0,8);
   try { localStorage.setItem('sim-runs', JSON.stringify(RUNS)); } catch(e){}
@@ -1282,10 +1296,10 @@ function render(){
     <div class="cc">${chv(stageOf(),6)}<b id="ccn">${esc(CHAR.name||'이름 없는')} 사장</b><small>Lv.${lvOf(CHAR.xp)} ${STN[stageOf()]}</small></div>
     <input id="cname" maxlength="8" placeholder="사장 이름을 지어 준다" value="${CHAR.name.replace(/[<>&"]/g,'')}" aria-label="사장 이름">
     <div class="pk"><span>머리 모양</span><div>${[0,1,2].map(i=>`<button data-cv="style:${i}" class="${CHAR.style===i?'sel':''}" aria-label="머리 모양 ${i+1}">${chv(Math.max(2,stageOf())>3?2:Math.max(2,stageOf()),.9,'',0,CHAR.hair+'.'+i+'.'+CHAR.shirt)}</button>`).join('')}</div></div>
-    <div class="pk"><span>머리색</span><div>${HAIR.map((c,i)=>`<button data-cv="hair:${i}" class="${CHAR.hair===i?'sel':''}" style="background:${c}" aria-label="머리색 ${i+1}"></button>`).join('')}</div></div>
-    <div class="pk"><span>옷 색</span><div>${SHIRT.map((c,i)=>`<button data-cv="shirt:${i}" class="${CHAR.shirt===i?'sel':''}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('')}</div></div>
+    <div class="pk"><span>머리색</span><div>${HAIR.slice(0,FREE.h).map((c,i)=>`<button data-cv="hair:${i}" class="${CHAR.hair===i?'sel':''}" style="background:${c}" aria-label="머리색 ${i+1}"></button>`).join('')}</div></div>
+    <div class="pk"><span>옷 색</span><div>${SHIRT.slice(0,FREE.s).map((c,i)=>`<button data-cv="shirt:${i}" class="${CHAR.shirt===i?'sel':''}" style="background:${c}" aria-label="옷 색 ${i+1}"></button>`).join('')}</div></div>
     <div class="box me">${evoStrip()}${CHAR.runs?`<p class="hint">지금까지 ${CHAR.runs}판</p>`:''}</div>
-    ${qBox()}${dexBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
+    ${qBox()}${dexBox()}${shopBox()}${CAN?(w=>`<div class="box"><b>🏮 저잣거리</b>${myRk()}${myOwn()}<p class="hint">이번 주 도전 자리 <b>${w.area.n} ${ITEMS[w.item].n}</b></p>${J&&J.top&&J.top.length?'<b>🏆 이번 주 순위</b>'+rkList(J.top.slice(0,3)):''}<div class="seg"><button id="jeo1">저잣거리 나가기</button><button data-wkgo="1">도전 자리로 간다</button></div></div>`)(wkPick()):''}
     `,'','',`<h2>무엇을 열까</h2>
     <div class="items">${KEYS.map(k=>`<button data-item="${k}" class="${k===S.item?'sel':''} ${ITEMS[k].un?'un':''}"><b>${ITEMS[k].ic}</b>${ITEMS[k].n}</button>`).join('')}</div>
     ${meter()}<p class="hint">${IT.d.split('. ')[0].replace(/([^.])$/,'$1.')}</p>
@@ -1432,7 +1446,7 @@ function render(){
     S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
     P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}</span></p></div>
-    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 퀘스트 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
+    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${CAN?`<p class="rk coin" id="coin5">${coinTxt(S.coin)||'🪙 엽전을 세는 중'}</p>`:''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 퀘스트 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b></div>
@@ -1520,8 +1534,11 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.act) return doAct(b.dataset.act);
   if(b.dataset.menu) return startMenu(b.dataset.menu);
   if(b.id==='inst'&&INST){ const p=INST; INST=null; p.prompt(); p.userChoice.then(()=>render(),()=>render()); return; }
-  if(b.dataset.cv){ const [k,v]=b.dataset.cv.split(':'); CHAR[k]=+v; saveChar(); return render(); }
-  if(b.dataset.ch){ const k=b.dataset.ch; CHAR[k]=(CHAR[k]+1)%({style:3,hair:HAIR.length,shirt:SHIRT.length})[k]; saveChar(); return paintChars(); }
+  if(b.dataset.cv){ const [k,v]=b.dataset.cv.split(':'); CHAR[k]=+v; saveChar(); chSync(); return render(); }
+  if(b.dataset.wear){ const id=b.dataset.wear, n=+id[1]; if(id[0]==='t') CHAR.hat=CHAR.hat===n?0:n; else CHAR[id[0]==='h'?'hair':'shirt']=n; S.shopOpen=1; S.shopMsg=''; saveChar(); chSync(); return render(); }
+  if(b.dataset.buy){ const id=b.dataset.buy; S.shopOpen=1; if(J.coin.bal<PRICE(id)){ S.buyQ=''; S.shopMsg=`엽전이 ${PRICE(id)-J.coin.bal} 모자란다. 한 판 더 하면 모인다.`; return render(); } if(S.buyQ!==id){ S.buyQ=id; S.shopMsg=''; return render(); }
+    S.buyQ=''; return post('/shop',{buy:id}).then(j=>{ if(j&&j.coin){ J.coin=j.coin; const n=+id[1]; if(id[0]==='t') CHAR.hat=n; else CHAR[id[0]==='h'?'hair':'shirt']=n; saveChar(); chSync(); S.shopMsg='샀다. 바로 썼다.'; } else S.shopMsg='사지 못했다. 잠시 뒤에 다시 해 본다.'; render(); }); }
+  if(b.dataset.ch){ const k=b.dataset.ch; CHAR[k]=(CHAR[k]+1)%({style:3,hair:FREE.h,shirt:FREE.s})[k]; saveChar(); return paintChars(); }
   if(b.dataset.stamp){ const id=b.dataset.stamp, st=lsGet('sim-stamps',{});
     if(id[0]==='r'){ if(st[id]) return; st[id]=1; lsSet('sim-stamps',st); SPOTS.forEach(p=>p.g.forEach(g=>{ if(g.id===id) g.st++; })); post('/stamp',{id:+id.slice(1)}); return render(); }   // 실제 가게 도장은 한 번만, 서버에 쌓인다
     if(st[id]) delete st[id]; else st[id]=1; lsSet('sim-stamps',st); return render(); }
