@@ -812,7 +812,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v3.7', NEWS=[
+const VER='v3.8', NEWS=[
+['v3.8','12월 14일','주막 글에도 내 사장 이름이 나온다'],
 ['v3.7','12월 14일','엽전과 꾸미기 상점: 한 판을 끝내면 엽전을 받고, 모자와 새 머리색·옷 색을 산다'],
 ['v3.6','12월 14일','정복 지도: 1년을 버틴 동네·업종 칸이 채워진다. 605칸을 다 채워 보자'],
 ['v3.5','12월 9일','순위에 내 사장 이름이 나온다. 이름을 바꾸면 순위표도 바로 바뀐다'],
@@ -886,7 +887,7 @@ function jTick(ts){ if($('jeo').hidden) return; const c=$('jst'), d=devicePixelR
   if(!RM) jRaf=requestAnimationFrame(jTick); }
 function feed(f,none){ const hid=lsGet('sim-rep',{}), L=(J?J.posts:[]).filter(p=>!hid[p.id]&&(!f||f(p)));   // 어디서 썼든 주막 한 흐름에 모아 보여 준다
   return L.length?`<ul class="feed">${L.map(p=>{ const q=p.pl==='so'&&DL.find(d=>qid(d)===p.ref), lt=lastTxt(p.last);
-    return `<li>${chc(p.ch)}<div><b>${esc(p.nm)}${deco(p)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:p.pl==='bang'?'<em>순위 이야기</em>':p.pl==='sp'?'<em>「'+esc(spTxt(p.ref))+'」 자리 이야기</em>':''}<p>${esc(p.t)}</p>${p.ep&&ITEMS[p.eit]?`<button class="epb" data-ep="${p.ep}">📼 ${esc((IDX.areas.find(a=>a.id===p.ea)||{n:''}).n)} ${ITEMS[p.eit].n} · ${p.ed?p.em+'개월 만에 폐업':'등급 '+p.eg} · 실제 플레이 기록</button>`:''}</div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
+    return `<li>${chc(p.ch)}<div><b>${esc(p.cn||p.nm)}${deco(p)}</b> <small>${STN[+p.ch[0]]}${lt?' · '+lt:''} · ${ago(p.ts)}</small>${q?`<em>「${q.t}」 이야기</em>`:p.pl==='bang'?'<em>순위 이야기</em>':p.pl==='sp'?'<em>「'+esc(spTxt(p.ref))+'」 자리 이야기</em>':''}<p>${esc(p.t)}</p>${p.ep&&ITEMS[p.eit]?`<button class="epb" data-ep="${p.ep}">📼 ${esc((IDX.areas.find(a=>a.id===p.ea)||{n:''}).n)} ${ITEMS[p.eit].n} · ${p.ed?p.em+'개월 만에 폐업':'등급 '+p.eg} · 실제 플레이 기록</button>`:''}</div><button data-rep="${p.id}" aria-label="이 글 신고">신고</button></li>`; }).join('')}</ul>`
     :'<p class="hint">'+(none||'아직 아무도 말을 꺼내지 않았다. 첫마디를 남겨 본다.')+'</p>'; }
 // 순위 한 줄: 캐릭터, 이름, 업종과 동네, 기록
 const DCT={g:['👑','지난주 1위'],s:['🥈','지난주 2위'],b:['🥉','지난주 3위']};
@@ -932,7 +933,7 @@ function paintJeo(){ $('jtabs').innerHTML=Object.keys(PLN).map(k=>`<button data-
 function openJeo(tab){ JT=tab||JT; JREF=''; $('jeo').hidden=false; document.body.style.overflow='hidden'; ev('jeo'); jPeople(); paintJeo(); loadStreet(); clearInterval(jTimer); jTimer=setInterval(loadStreet,20000); cancelAnimationFrame(jRaf); jTick.l=0; jRaf=requestAnimationFrame(jTick); }
 function closeJeo(){ $('jeo').hidden=true; document.body.style.overflow=''; clearInterval(jTimer); cancelAnimationFrame(jRaf); }
 async function say(t){ const m=$('jm'); if(!t.trim()||say.busy) return; say.busy=1; m.textContent='보내는 중';
-  const j=await post('/post',{pl:JREF[0]==='@'?'sp':JREF?'so':'ju', ref:JREF[0]==='@'?JREF.slice(1):JREF, ep:$('jep')&&$('jep').checked&&myEp()?myEp().id:'', t, ch:myCh(), last:myLast()}); say.busy=0;
+  const j=await post('/post',{pl:JREF[0]==='@'?'sp':JREF?'so':'ju', ref:JREF[0]==='@'?JREF.slice(1):JREF, ep:$('jep')&&$('jep').checked&&myEp()?myEp().id:'', t, ch:myCh(), last:myLast(), cn:CHAR.name||''}); say.busy=0;
   if(j&&j.id){ JREF=''; paintCompose(); await loadStreet(); if(S&&S.phase===2) render(); const f=$('jb').querySelector('.feed'); if(f) f.scrollIntoView({block:'nearest'}); }
   else m.textContent=JERR[j&&j.error]||'보내지 못했다. 잠시 뒤 다시 해 본다.'; }
 function wkGo(){ const w=wkPick(); closeJeo(); fresh(); CH={wk:WK(), area:w.area.id, item:w.item, k:w.k}; ev('wk'); setItem(w.item); S.area=w.area.id; loadArea(); }
