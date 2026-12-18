@@ -100,6 +100,7 @@ ul.chk li.w::before{content:"!";color:var(--bad);left:5px} ul.chk li.o::before{c
 .field label{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--sub)}
 .field label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--accent)}
+.crew{list-style:none;margin:0;padding:0;display:grid;gap:6px} .crew li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:rgba(127,127,127,.1)} .crew small{display:block;color:var(--sub);line-height:1.35} .crew button{flex:none;padding:6px 10px;font-size:13px}
 .seg{display:flex;gap:6px} .seg button{flex:1;padding:7px 4px;font-size:13.5px}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .big div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
@@ -819,7 +820,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v4.2', NEWS=[
+const VER='v4.3', NEWS=[
+['v4.3','12월 18일','알바 채용. 지원자 셋의 이력과 월급을 보고 뽑는다. 한 달 단기 채용과 내보내기가 생겼다'],
 ['v4.2','12월 18일','이어 하기. 한 해를 흑자로 끝내면 같은 가게로 2년차, 3년차를 계속한다. 장기 운영 순위가 생겼다'],
 ['v4.1','12월 18일','가격 폭을 넓혔다. 한 수마다 예상 매출이 보인다. 물가·금리·축제 사건, 상권 성격 반영, 소문에 바로 한마디'],
 ['v4.0.1','12월 14일','구글 로그인 버튼을 눌러도 창이 안 뜨던 것을 고쳤다'],
@@ -1001,7 +1003,35 @@ function invest(){ const s=SPOTS[sel], b=S.brand, food=isFood(s), k=IT.kit?(food
     fran:b==='fr'?IT.fran:0, stock:IT.stock, permit:A.permit, prep:s.rf?0:s.rent+s.mg};
   it.total=Object.values(it).reduce((a,b)=>a+b,0); it.loan=Math.max(0,it.total+S.reserve-S.capital); it.cash=S.capital+it.loan-it.total; it.k=k; return it; }
 const pmt = P => { const r=A.loanRate/12; return P>0 ? P*r/(1-Math.pow(1+r,-A.loanMonths)) : 0; };
-function fixedMonth(S,s){ return s.rent*(1+(S.rentUp||0))+s.mg+S.staff*(A.wage+(S.wageUp||0))+IT.util+S.mkt+A.misc+A.ownerIns+S.loan*(A.loanRate+(S.rateUp||0))/12+(S.brand==='fr'?IT.roy:0); }
+/* ---------- 알바 채용 (v4.3) ----------
+   S.staff 는 사람 수 그대로 두고, S.crew 에 한 사람씩의 조건을 적는다. 능력은 이력으로만 갈린다(나이·성별로 가르지 않는다). 수치는 가정값 */
+const NEWB={k:'old', n:'개업 멤버', t:'개업 때 뽑은 직원', w:0, cap:1, h:0, d0:0};
+const HIRE=[
+  {k:'new', t:'경력 없음', who:['대학생','휴학생','취업 준비생'], w:0, cap:1, h:0, d:'석 달은 일을 가르쳐야 한다(처리량 85%). 그 뒤로 제 몫을 한다.'},
+  {k:'exp', t:'알바 경력 1년', who:['대학생','프리랜서 겸업','취업 준비생'], w:15, cap:1.05, h:0, d:'첫날부터 한 사람 몫을 한다.'},
+  {k:'pro', t:'같은 업종 3년', who:['전직 매니저','경력 단절 뒤 복귀','은퇴 뒤 재취업'], w:45, cap:1.25, h:.03, d:'손이 빨라 처리량이 25% 많고 단골을 만든다(매장 손님 +3%).'},
+  {k:'tmp', t:'한 달 단기', who:['방학 중인 대학생','이직 사이에 쉬는 사람','주말만 되는 직장인'], w:10, cap:.9, h:0, days:30, d:'30일 뒤 계약이 끝난다. 내보낼 때 드는 돈이 없다.'}];
+const crewOf=S=>Array.from({length:S.staff},(_,i)=>(S.crew&&S.crew[i])||NEWB);
+const cCap=(c,day)=>c.k==='new'&&day-c.d0<90?.85:c.cap;
+const crewCap=S=>crewOf(S).reduce((a,c)=>a+cCap(c,S.day||0),0);
+const crewPay=S=>crewOf(S).reduce((a,c)=>a+A.wage+c.w,0)+S.staff*(S.wageUp||0);
+const crewHall=S=>1+crewOf(S).reduce((a,c)=>a+c.h,0);
+const cWage=c=>A.wage+c.w+(S.wageUp||0);
+// 내보낼 때 드는 돈: 석 달 넘게 일한 사람을 예고 없이 내보내면 한 달 치(해고예고수당), 1년 넘었으면 1년에 한 달 치 퇴직금
+const fireCost=c=>{ const d=S.day-c.d0; return c.until?0:(d>=90?cWage(c):0)+(d>=360?cWage(c)*Math.floor(d/360):0); };
+console.assert(crewPay({staff:2})===2*A.wage && crewCap({staff:1,day:0,crew:[HIRE[0]].map(c=>({...c,d0:0}))})===.85 && crewCap({staff:1,day:90,crew:[{...HIRE[0],d0:0}]})===1 && crewCap({staff:2})===2, '알바 계산 점검 실패');
+const newCands=()=>{ const sn=['김','이','박','최','정','강','조','윤','장','임'], T=HIRE.slice().sort(()=>Math.random()-.5).slice(0,3);
+  return T.map(c=>({...c, n:sn.splice(Math.floor(Math.random()*sn.length),1)[0]+' 씨', who:c.who[Math.floor(Math.random()*c.who.length)]})); };
+const ctlUp=()=>{ const c=$('ctl'); if(c) c.innerHTML=controls(); };
+function hire(i){ const c=S.cands&&S.cands[i]; if(!c||S.staff>=3) return; S.crew=crewOf(S); S.crew.push({...c, d0:S.day, until:c.days?S.day+c.days:0}); S.staff=S.crew.length; S.cands=null;
+  S.log.unshift({m:S.months.length+1, t:'🤝 '+c.n+'를 뽑았다', d:c.who+' · '+c.t+' · 월 '+won(cWage(c))}); ctlUp(); paintDay(); }
+function fire(i){ if(S.fireAsk!==i){ S.fireAsk=i; return ctlUp(); } S.fireAsk=null; S.crew=crewOf(S); const c=S.crew[i]; if(!c) return; const cost=fireCost(c); S.crew.splice(i,1); S.staff=S.crew.length; S.cash-=cost; S.cur.cost+=cost;
+  S.log.unshift({m:S.months.length+1, t:'👋 '+c.n+'를 내보냈다', d:cost?'해고예고수당과 퇴직금으로 '+won(cost)+'이 나갔다.':'일한 지 석 달이 안 돼 따로 나간 돈은 없다.'}); ctlUp(); paintDay(); }
+const crewUI=()=>`<div class="field"><label>직원 ${S.staff}명 · 인건비 월 ${won(crewPay(S))}</label>
+  ${S.staff?`<ul class="crew">${crewOf(S).map((c,i)=>{ const fc=fireCost(c); return `<li><span><b>${c.n}</b><small>${c.t} · 월 ${won(cWage(c))}${c.until?' · '+Math.max(0,c.until-S.day)+'일 남음':c.k==='new'&&S.day-c.d0<90?' · 배우는 중':''}</small></span><button data-fire="${i}">${S.fireAsk===i?'정말 내보낸다'+(fc?' · '+won(fc):''):'내보낸다'}</button></li>`; }).join('')}</ul>`:'<p class="hint">지금은 혼자 한다.</p>'}
+  ${S.staff>=3?'<p class="hint">직원은 세 명까지 둘 수 있다.</p>':S.cands?`<ul class="crew">${S.cands.map((c,i)=>`<li><span><b>${c.n}</b><small>${c.who} · ${c.t} · 월 ${won(cWage(c))}<br>${c.d}</small></span><button class="go" data-hire="${i}">뽑는다</button></li>`).join('')}</ul><button data-cands="0">다음에 뽑는다</button>`:'<button data-cands="1">알바 구하기 (지원자 3명 보기)</button>'}
+  <p class="hint">석 달 넘게 일한 사람을 내보내면 한 달 치 급여가, 1년이 넘었으면 퇴직금이 더 나간다.</p></div>`;
+function fixedMonth(S,s){ return s.rent*(1+(S.rentUp||0))+s.mg+crewPay(S)+IT.util+S.mkt+A.misc+A.ownerIns+S.loan*(A.loanRate+(S.rateUp||0))/12+(S.brand==='fr'?IT.roy:0); }
 /* 사장의 한 수: 영업 중에 직접 정하는 메뉴 개발, 홍보, 가게 투자. 비용과 효과는 모두 가정값이다.
    홍보는 한 번에 하나, 가게 투자는 한 번씩, 메뉴는 한 판에 세 개까지 */
 const ACTS=[
@@ -1083,11 +1113,11 @@ function simDay(S, s, r){
   const pf=Math.pow(1/S.pp,IT.el), sea=IDX.city[S.item].season[Math.floor(m/3)], mk=1-Math.exp(-S.mkt/100), comp=1/(1+(IT.compK||.04)*S.comp);
   const base=s.B*s.Le*10000/30.4/(IT.price*IT.tk);                       // 이 자리 평균 가게의 하루 매장 주문 수
   const common=s.dow[dow]*sea*pf*S.rep*comp;
-  let hall=base*common*(ev.hall||1)*M.hall*(.85+r()*.3)*(1+IT.seat*(seatF(S.seats)-1))*(1+.15*mk);
+  let hall=base*common*(ev.hall||1)*M.hall*(.85+r()*.3)*(1+IT.seat*(seatF(S.seats)-1))*(1+.15*mk)*crewHall(S);
   let del=0; const dk=IT.del/(1-IT.del);
   if(IT.del>.03){ if(S.app) del=base*dk*common*(ev.del||1)*M.del*(.85+r()*.3)*s.rw*(.7+.6*mk); else hall*=1+.1*dk; }
   const room=IT.turn?S.seats*IT.turn:1e9, full=Math.max(0,hall-room); hall-=full;        // 좌석이 다 차면 더 못 받는다
-  const want=hall+del, cap=(IT.cap[0]+IT.cap[1]*Math.max(0,S.staff-(ev.out||0)))*M.cap, k=Math.min(1,cap/want);
+  const want=hall+del, cap=(IT.cap[0]+IT.cap[1]*Math.max(0,crewCap(S)-(ev.out||0)))*M.cap, k=Math.min(1,cap/want);
   const sh=hall*k, sd=del*k, t=IT.price*S.pp*IT.tk*M.tk/10000, rev=(sh+sd)*t;
   const cgr=IT.cogs[S.brand]/S.pp+(ev.cogs||0)+M.cogs;   // 재료값은 가격과 상관없이 같다. 싸게 팔면 비중이 오른다
   const cost=rev*cgr + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)+(S.cogsUp||0)) + fx;
@@ -1099,11 +1129,12 @@ const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 :
 function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
 function openStore(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
   scene=[]; pops=[]; closedToday=false;
-  Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, cogsUp:0, rateUp:0, ask:null, pick:null, rk:null, goal:null, bonus:0, asked:{}, sold:null, endNow:false, fx:[], acts:[], menus:[], dev:null, actTab:'', phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
+  Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, crew:null, cands:null, fireAsk:null, cogsUp:0, rateUp:0, ask:null, pick:null, rk:null, goal:null, bonus:0, asked:{}, sold:null, endNow:false, fx:[], acts:[], menus:[], dev:null, actTab:'', phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
     months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
   newGoal();
   fly(s.p[0],s.p[1],W<500?.7:1.1,1300); $('hud').hidden=false; render(); ev('open'); loadStreet(); confetti(70); toast('<b>개업</b>첫 달은 평판이 낮다. 손님이 천천히 는다.',2600); requestAnimationFrame(loop); }
-function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
+function stepDay(){ if(S.crew&&S.crew.some(c=>c.until&&c.until<=S.day)){ S.crew=crewOf(S).filter(c=>!(c.until&&c.until<=S.day)); S.staff=S.crew.length; S.log.unshift({m:S.months.length+1, t:'📄 단기 알바 계약이 끝났다', d:'약속한 30일을 채우고 그만뒀다.'}); toast('<b>단기 알바 계약이 끝났다</b>직원이 '+S.staff+'명이 됐다.',2400); ctlUp(); }
+  const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
   c.rev+=r.rev; c.cost+=r.cost; c.cg=(c.cg||0)+(r.cg||0); c.dv=(c.dv||0)+(r.dv||0); c.orders+=r.orders; c.hall=(c.hall||0)+r.hall; c.del=(c.del||0)+r.del; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
   const tired=S.staff===0&&!S.off&&!IT.un ? .06 : 0;                                         // 혼자서 쉬는 날 없이 하면 서비스가 무너진다
   S.rep += r.lost>1 ? -.004 : (A.repMax[S.brand]-tired-S.rep)*.008; S.rep=clamp(S.rep,.3,1.25);
@@ -1310,7 +1341,7 @@ const SHOW={salary:v=>won(+v), pp:v=>(Math.round(IT.price*v/100)*100).toLocaleSt
 function controls(){ return (IT.el?range('pp',IT.menu+' 가격','pp',.7,1.5,.01,SHOW.pp)+`<p class="hint">가격을 10% 올리면 주문이 약 ${Math.round((1-Math.pow(1.1,-IT.el))*100)}% 준다. 재료값은 그대로라 싸게 팔수록 재료비 비중이 커진다.</p>`:'')
   + (IT.frOnly?'':range('mkt',IT.un?'월 광고비 (지도 광고·전단·SNS)':'월 광고비 (배달앱 광고·전단·SNS)','mkt',0,300,10,SHOW.mkt))
   + (IT.un?'<p class="hint">무인 매장이라 직원과 쉬는 날이 없다.</p>'
-    :`<div class="field"><label>직원 (한 명 월 ${A.wage}만 원)</label>${seg('staff',[[0,'혼자'],[1,'1명'],[2,'2명'],[3,'3명']])}</div>`
+    :(S.phase===4?crewUI():`<div class="field"><label>직원 (한 명 월 ${A.wage}만 원)</label>${seg('staff',[[0,'혼자'],[1,'1명'],[2,'2명'],[3,'3명']])}</div><p class="hint">개업한 뒤에는 지원자를 보고 한 명씩 뽑거나 내보낼 수 있다.</p>`)
   + `<div class="field"><label>쉬는 날</label>${seg('off',[[1,'주 1일 쉰다'],[0,'연중무휴']])}</div>`)
   + (IT.del>.03?`<div class="field"><label>배달앱</label>${seg('app',[[true,'입점'],[false,'매장·포장만']])}</div>`:''); }
 const srcTag = s => IT.px?'<span class="tag">환산</span>':s.Bsrc==='tr'?'<span class="tag real">실데이터</span>':s.Bsrc==='area'?'<span class="tag real">동네 평균</span>':'<span class="tag">추정</span>';
@@ -1576,6 +1607,9 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.id==='inst'&&INST){ const p=INST; INST=null; p.prompt(); p.userChoice.then(()=>render(),()=>render()); return; }
   if(b.dataset.cv){ const [k,v]=b.dataset.cv.split(':'); CHAR[k]=+v; saveChar(); chSync(); return render(); }
   if(b.id==='cont') return contYear();
+  if(b.dataset.cands){ S.cands=b.dataset.cands==='1'?newCands():null; return ctlUp(); }
+  if(b.dataset.hire) return hire(+b.dataset.hire);
+  if(b.dataset.fire) return fire(+b.dataset.fire);
   if(b.id==='gout'){ lsSet('sim-g',0); lsSet('sim-dev',''); return location.reload(); }
   if(b.dataset.wear){ const id=b.dataset.wear, n=+id[1]; if(id[0]==='t') CHAR.hat=CHAR.hat===n?0:n; else CHAR[id[0]==='h'?'hair':'shirt']=n; S.shopOpen=1; S.shopMsg=''; saveChar(); chSync(); return render(); }
   if(b.dataset.buy){ const id=b.dataset.buy; S.shopOpen=1; if(J.coin.bal<PRICE(id)){ S.buyQ=''; S.shopMsg=`엽전이 ${PRICE(id)-J.coin.bal} 모자란다. 한 판 더 하면 모인다.`; return render(); } if(S.buyQ!==id){ S.buyQ=id; S.shopMsg=''; return render(); }
