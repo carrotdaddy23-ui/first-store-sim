@@ -419,6 +419,8 @@ const ITEMS = {
     d:'세탁기·건조기 값이 초기 투자의 대부분이다. 원룸과 1인 가구가 많은 주거지가 맞고, 기계 대수가 매출 한도다.'},
 };
 const KEYS = Object.keys(ITEMS);
+/* 상권 성격과 업종의 궁합(가정값). 주거: 빨래방·아이스크림·편의점, 오피스: 백반·카페, 대학가: 분식·주점 */
+const FIT={rs:{wash:.12,ice:.1,cvs:.06,bakery:.06,bunsik:.05,chicken:.04}, of:{korean:.1,cafe:.08,ucafe:.06,pub:.05,bunsik:.03}, un:{bunsik:.08,pub:.08,ucafe:.08,cafe:.06,pizza:.05}};
 const A = { // 공통 가정값
   deliv:.29, card:.01, wage:238, misc:45, ownerIns:35, loanRate:.065, loanMonths:60, minWage:10320,
   itemCost:10, sign:{ind:250,fr:350}, permit:40, brokerRate:.009, restore:15,
@@ -435,6 +437,11 @@ const EV = [
   {t:'냉장 설비가 고장 났다', d:'수리비 120만 원', once:120},
   {t:'직원이 갑자기 그만뒀다', d:'이번 달 일손이 한 명분 모자라고 구인 광고에 30만 원', out:1, once:30, needStaff:1},
   {t:'가게 앞 도로 공사', d:'매장 손님 25% 감소', hall:.75},
+  {t:'물가가 올라 납품가가 일제히 올랐다', d:'재료비율 2%p 상승, 계속 유지', cup:.02},
+  {t:'기준금리가 올랐다', d:'대출 이자율 1%p 상승, 계속 유지', rate:.01, needLoan:1},
+  {t:'증시와 코인이 급락했다', d:'지갑이 닫혀 주문 12% 감소', hall:.88, del:.88},
+  {t:'태풍이 지나갔다', d:'매장 손님 30% 감소, 침수 정리에 40만 원', hall:.7, del:.9, once:40},
+  {t:'가게 근처에서 축제가 열렸다', d:'매장 손님 30% 증가', hall:1.3},
   {t:'새벽에 도난과 기물 파손이 있었다', d:'손실과 수리에 70만 원. CCTV를 돌려 보고 신고했다', once:70, un:1},
   {t:'결제기가 멈췄다', d:'고칠 때까지 손님 30% 감소, 수리비 50만 원', hall:.7, once:50, un:1},
   {t:'매장이 지저분하다는 글이 올라왔다', d:'평판 하락. 무인이라도 하루 한 번은 들러야 한다', rep:-.08, un:1},
@@ -480,7 +487,7 @@ const DL = [
    b:['CCTV를 보여 주고 직접 말한다','고쳐질 수도, 그 자리에서 그만둘 수도 있다', S=>{ if(S.rnd()<.5){ S.ev={out:1}; pay(S,30); return '-직원이 그날로 그만뒀다. 한 달 동안 일손이 모자랐다'; } return '+직원이 사과했고 다시는 그런 일이 없었다'; },1],
    r:'순댓국집 사장은 처음에는 남편과 상의해 말하지 않고 넘어갔다. 얼마 뒤 같은 일이 또 생겼다.',
    s:['세계일보 2024-02-07','https://www.segye.com/newsView/20240207506513']},
-  {e:'💬',k:'crisis',t:'알바들이 아침에 메신저로 한꺼번에 그만두겠다고 한다', need:S=>S.staff>0, d:'휴게시간과 식사 문제로 쌓인 불만이 어젯밤 터졌다. 일주일만 더 나와 달라고 했지만 거절당했다.',
+  {e:'💬',k:'crisis',t:'알바들이 아침에 메신저로 한꺼번에 그만두겠다고 한다', need:S=>S.staff>1, d:'휴게시간과 식사 문제로 쌓인 불만이 어젯밤 터졌다. 일주일만 더 나와 달라고 했지만 거절당했다.',
    a:['손해를 감수하고 새 사람을 구한다','이번 달 일손이 비고 구인에 30만 원이 든다', S=>{ S.ev={out:S.staff}; pay(S,30); return '새 사람을 구할 때까지 혼자 버텼다'; }],
    b:['무단 퇴사 손해를 배상하라고 소송한다','변호사비 150만 원. 인정되는 돈은 작을 수 있다', S=>{ S.ev={out:S.staff}; pay(S,180); S.cash+=40; S.cur.cost-=40; return '-법원은 계약 위반은 맞다면서도 40만 원만 인정했다. 휴게시간을 주지 않은 점이 깎였다'; }],
    r:'알바 3명이 한꺼번에 그만둬 15일을 쉰 식당 사장은 5,300만 원을 청구했지만, 법원이 인정한 휴업 손해는 200만 원이었다.',
@@ -490,7 +497,7 @@ const DL = [
    b:['서면으로 경고하고 정한 기간을 채운다','한 달이 힘들지만 탈이 없다', S=>{ S.ev={hall:.93,del:.93}; S.rep-=.02; return '경고장을 주고 기간을 채운 뒤 서면으로 통지했다. 그 한 달은 가게가 어수선했다'; }],
    r:'사흘째에 말로 해고한 식당은 소송에서 졌다. 법원은 해고 사유와 시기를 서면으로 알리지 않았다는 이유만으로 무효라고 봤고, 배상액은 4,900만 원이었다. 식당은 폐업했다.',
    f:'해고는 사유와 시기를 서면으로 통지해야 한다(근로기준법 제27조). 어기면 사유가 정당해도 무효가 될 수 있다.', s:['한국경제 2026-02-08','https://www.hankyung.com/article/202602070920i']},
-  {e:'📄',k:'fork',t:'그만두는 직원이 실업급여를 받게 서류를 맞춰 달라고 한다', need:S=>S.staff>0&&S.months.length>=4, d:'오래 일한 직원이고 사정도 딱하다. 다만 스스로 그만두는 것이라 받을 요건은 안 된다.',
+  {e:'📄',k:'fork',t:'그만두는 직원이 실업급여를 받게 서류를 맞춰 달라고 한다', need:S=>S.staff>0&&S.months.length>=4, d:'개업 때부터 함께한 직원이고 사정도 딱하다. 다만 스스로 그만두는 것이라 받을 요건은 안 된다.',
    a:['그동안 고생했으니 들어준다','대부분 넘어가지만 적발되면 사장도 문다', S=>{ if(S.rnd()<.45){ pay(S,410); return '-노동청이 부정수급을 적발했다. 사장에게도 410만 원이 나왔다'; } return '아무 일 없이 지나갔다'; },1],
    b:['안 된다고 거절한다','직원은 서운해하지만 탈이 없다', S=>'+거절했다. 직원은 서운해하며 떠났다'],
    r:'2년 넘게 일한 직원의 부탁을 들어준 주점 사장은 부정수급이 적발돼 410만 원을 물었다. 직원에게 돌려받으려 소송했지만 법원은 사장 몫은 사장이 져야 한다고 했다.',
@@ -812,7 +819,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v4.0.1', NEWS=[
+const VER='v4.1', NEWS=[
+['v4.1','12월 18일','가격 폭을 넓혔다. 한 수마다 예상 매출이 보인다. 물가·금리·축제 사건, 상권 성격 반영, 소문에 바로 한마디'],
 ['v4.0.1','12월 14일','구글 로그인 버튼을 눌러도 창이 안 뜨던 것을 고쳤다'],
 ['v4.0','12월 14일','구글 계정으로 이어 하기. 다른 기기에서도 엽전과 순위가 따라온다'],
 ['v3.9','12월 14일','주막에서 좌판을 뺐다. 주막은 떠드는 글만 남는다'],
@@ -905,7 +913,7 @@ console.assert(deco({dc:'gh',wn:3}).includes('👑')&&deco({dc:'gh',wn:3}).inclu
 const rkList=R=>`<ol class="rank">${R.map((r,i)=>{ const it=ITEMS[r.it], ar=r.a&&IDX.areas.find(a=>a.id===r.a);
   return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}${deco(r)}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
 const upTxt=()=>{ const u=J&&J.my&&J.my.up; return u?`바로 위 ${esc(u.cn||u.nm)} · 월평균 ${won(u.avg)}. ${won(u.avg-J.my.avg+1)} 더 벌면 잡는다`:''; };
-const rkTxt=()=>S.rk?`🏆 이번 주 <b>${S.rk.total}명 중 ${S.rk.pos}위</b>${S.rk.best>Math.round(S.res.avg)?' · 내 최고 기록 '+won(S.rk.best):''}${S.rk.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}`:'순위를 매기는 중';
+const rkTxt=()=>S.rk?`🏆 이번 주 <b>${S.rk.total}명 중 ${S.rk.pos}위</b>${S.rk.best>Math.round(S.res.avg)?' · 내 최고 기록 '+won(S.rk.best):''}${S.rk.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}${S.rk.wpos?`<small>🚩 이번 주 도전 자리 ${S.rk.wtotal}명 중 <b>${S.rk.wpos}위</b></small>`:''}`:'순위를 매기는 중';
 const myDeco=()=>{ const d=(J&&J.mine&&J.mine.dc)||'', c=DCT[d[0]]; return (c?`<p class="myrk">${c[0]} ${c[1]}. 이번 주 동안 ${d[0]==='g'?'금관':d[0]==='s'?'은메달':'동메달'}을 단다</p>`:'')+(d.includes('h')?'<p class="hint">🏛️ 명예의 전당에 이름이 있다.</p>':''); };
 const myRk=()=>{ const m=J&&J.my, o=lsGet('sim-rk',null); if(!m) return myDeco(); const dn=o&&o.wk===J.wk&&m.pos>o.pos;
   return myDeco()+`<p class="myrk ${dn?'dn':''}">${dn?`📉 내 순위가 <b>${o.pos}위에서 ${m.pos}위로</b> 밀렸다`:`🏆 지금 내 순위 <b>${m.total}명 중 ${m.pos}위</b>`}${m.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}</p>`; };
@@ -921,7 +929,7 @@ const TAB={
   so(){ const mv=lsGet('sim-votes',{}), seen=DL.filter(d=>mv[qid(d)]);
     return seen.map(d=>{ const q=qid(d), n=o=>(J.votes.find(v=>v.q===q&&v.o===o)||{n:0}).n, a=n('a'), b=n('b'), t=a+b, pa=t?Math.round(a/t*100):0;
       return `<div class="box"><b>${d.e||''} ${d.t}</b>${t?`<div class="vbar"><i style="flex:${a||.02}"></i><i style="flex:${b||.02}"></i></div><p class="hint">${d.a[0]} ${pa}% · ${d.b[0]} ${100-pa}% · 사장 ${t}명</p>`:'<p class="hint">아직 집계가 없다.</p>'}
-        <p class="hint">나는 "${d[mv[q]][0]}" 쪽을 골랐다.</p><button data-ref="${q}">이 일에 한마디</button></div>`; }).join('')
+        <p class="hint">나는 "${d[mv[q]][0]}" 쪽을 골랐다.</p>${J.posts.filter(p=>p.pl==='so'&&p.ref===q).slice(0,5).map(p=>`<p class="hint"><b>${esc(p.cn||p.nm)}</b> ${esc(p.t)}</p>`).join('')}${CHAR.runs<1?'':`<form class="sof" data-q="${q}" style="display:flex;gap:6px"><input maxlength="120" placeholder="이 일에 한마디 (120자)" autocomplete="off" aria-label="이 일에 한마디" style="flex:1;min-width:0"><button class="go">말한다</button></form>`}</div>`; }).join('')
       +`<p class="hint">${seen.length?'':'장사를 하다 갈림길을 만나면 여기에 소문이 돈다. '}아직 안 겪은 일 ${DL.length-seen.length}개</p>`; },
   jw(){ return `${lsGet('sim-eps',[]).length?'<button data-epl="0">📼 내 최근 플레이 기록 보기</button>':''}<h3>떠드는 글</h3>${feed()}`; },
   ju(){ return `<details class="rules"><summary>거리 규칙</summary><ol><li>가맹 모집, 대출·투자 권유, 컨설팅 영업 글은 바로 지운다.</li><li>실제 건물, 임대인, 매장을 특정해 비난하지 않는다.</li><li>게임 숫자는 공공자료 기반 추정이다. 계약 판단은 본인이 한다.</li><li>망한 이야기를 환영한다.</li></ol>
@@ -941,7 +949,11 @@ async function say(t){ const m=$('jm'); if(!t.trim()||say.busy) return; say.busy
   else m.textContent=JERR[j&&j.error]||'보내지 못했다. 잠시 뒤 다시 해 본다.'; }
 function wkGo(){ const w=wkPick(); closeJeo(); fresh(); CH={wk:WK(), area:w.area.id, item:w.item, k:w.k}; ev('wk'); setItem(w.item); S.area=w.area.id; loadArea(); }
 $('jst').addEventListener('click', e => { const r=e.target.getBoundingClientRect(); JT=Object.keys(PLN)[clamp(Math.floor((e.clientX-r.left)/r.width*Object.keys(PLN).length),0,Object.keys(PLN).length-1)]; JREF=''; paintJeo(); });
-$('jeo').addEventListener('submit', e => { e.preventDefault(); say($('jt').value); });
+$('jeo').addEventListener('submit', async e => { e.preventDefault(); const f=e.target;
+  if(f.classList.contains('sof')){ const i=f.querySelector('input'), t=i.value.trim(); if(!t||say.busy) return; say.busy=1;   // 소문에서는 그 일 아래에 바로 단다
+    const j=await post('/post',{pl:'so', ref:f.dataset.q, ep:'', t, ch:myCh(), last:myLast(), cn:CHAR.name||''}); say.busy=0;
+    if(j&&j.id) await loadStreet(); else toast('<b>보내지 못했다</b>'+(JERR[j&&j.error]||'잠시 뒤 다시 해 본다.'),2400); return; }
+  say($('jt').value); });
 $('jeo').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
   if(b.id==='jx') return closeJeo();
   if(b.dataset.ep) return epOpen(b.dataset.ep);
@@ -972,6 +984,7 @@ function prep(){ const ki=KEYS.indexOf(S.item), riv=D.rn[ki], st=D.st, base=aB(A
     s.offDow=s.dow.indexOf(Math.min(...s.dow));
     // 자리 보정: 같은 상권 평균 대비 이 자리가 얼마나 좋은가(가정식). 역에서 가깝고, 주변에 음식점이 많고, 바로 옆 같은 업종이 적을수록 높다
     s.L=clamp(.88+.22*Math.max(0,1-s.dst/450)*rk+.12*(clamp(s.food/med,.5,1.6)-1)-.025*Math.min(s.riv,6),.7,1.35);
+    s.fit=(s.rs?FIT.rs[S.item]||0:0)+(s.of?FIT.of[S.item]||0:0)+(s.un?FIT.un[S.item]||0:0); s.L=clamp(s.L+s.fit,.7,1.4);
     s.Le=1+(s.L-1)*(1-.6*IT.del);                 // 배달 비중이 큰 업종은 자리 영향이 작다
     s.rw=1+.12*s.rs-.12*s.of;                     // 배달 배후(주거 상권이면 유리)
     s.conv=s.dep+s.rent*100; });
@@ -987,19 +1000,21 @@ function invest(){ const s=SPOTS[sel], b=S.brand, food=isFood(s), k=IT.kit?(food
     fran:b==='fr'?IT.fran:0, stock:IT.stock, permit:A.permit, prep:s.rf?0:s.rent+s.mg};
   it.total=Object.values(it).reduce((a,b)=>a+b,0); it.loan=Math.max(0,it.total+S.reserve-S.capital); it.cash=S.capital+it.loan-it.total; it.k=k; return it; }
 const pmt = P => { const r=A.loanRate/12; return P>0 ? P*r/(1-Math.pow(1+r,-A.loanMonths)) : 0; };
-function fixedMonth(S,s){ return s.rent*(1+(S.rentUp||0))+s.mg+S.staff*(A.wage+(S.wageUp||0))+IT.util+S.mkt+A.misc+A.ownerIns+S.loan*A.loanRate/12+(S.brand==='fr'?IT.roy:0); }
+function fixedMonth(S,s){ return s.rent*(1+(S.rentUp||0))+s.mg+S.staff*(A.wage+(S.wageUp||0))+IT.util+S.mkt+A.misc+A.ownerIns+S.loan*(A.loanRate+(S.rateUp||0))/12+(S.brand==='fr'?IT.roy:0); }
 /* 사장의 한 수: 영업 중에 직접 정하는 메뉴 개발, 홍보, 가게 투자. 비용과 효과는 모두 가정값이다.
    홍보는 한 번에 하나, 가게 투자는 한 번씩, 메뉴는 한 판에 세 개까지 */
 const ACTS=[
   {id:'clown',c:'pr',e:'🤡',n:'삐에로와 풍선 인형',cost:60,days:14,fx:{hall:1.22},d:'가게 앞에서 2주 동안 눈길을 끈다. 매장 손님이 는다.',need:()=>!IT.un},
-  {id:'flyer',c:'pr',e:'📄',n:'전단지 5천 장',cost:35,days:30,fx:{hall:1.07,del:1.07},d:'아파트와 상가에 돌린다. 한 달 동안 조금씩 는다.'},
+  {id:'flyer',c:'pr',e:'📄',n:'전단지 5천 장',cost:35,days:30,fx:{hall:1.07,del:1.07},d:'아파트와 상가에 돌린다. 한 달 동안 조금씩 는다.',need:()=>!IT.frOnly},
   {id:'reels',c:'pr',e:'📱',n:'릴스를 직접 찍어 올린다',cost:0,days:20,fx:{hall:1.03},luck:[.15,{hall:1.35,del:1.2},'릴스가 터졌다. 가게 앞에 줄이 생겼다.'],d:'돈은 안 든다. 대개 조용하고 가끔 크게 터진다.'},
-  {id:'blog',c:'pr',e:'✍️',n:'블로그 체험단 10팀',cost:50,days:60,fx:{hall:1.08},rep:.04,d:'후기가 쌓여 두 달 동안 검색 손님이 온다. 평판도 조금 오른다.'},
+  {id:'blog',c:'pr',e:'✍️',n:'블로그 체험단 10팀',cost:40,days:60,fx:{hall:1.08},rep:.04,d:'후기가 쌓여 두 달 동안 검색 손님이 온다. 평판도 조금 오른다.',need:()=>!IT.frOnly},
   {id:'flag',c:'pr',e:'🚩',n:'배달앱 상단 광고',cost:88,days:30,fx:{del:1.3},d:'한 달 동안 배달 주문이 는다.',need:S=>IT.del>.03&&S.app},
   {id:'coupon',c:'pr',e:'🎟️',n:'재방문 쿠폰',cost:20,days:45,fx:{hall:1.1,tk:.96},d:'손님은 늘고 한 사람이 쓰는 돈은 조금 준다.'},
   {id:'train',c:'up',e:'🎓',n:'직원 서비스 교육',cost:60,fx:{cap:1.1},rep:.03,d:'같은 인원이 주문을 10% 더 받는다. 평판도 조금 오른다.',need:S=>S.staff>0},
-  {id:'equip',c:'up',e:'🔧',n:'설비 한 대 추가',cost:250,fx:{cap:1.2},d:'하루에 받을 수 있는 주문이 20% 는다.',need:()=>IT.cap[0]<9000},
-  {id:'sign',c:'up',e:'💡',n:'간판 조명 교체',cost:150,fx:{hall:1.05},d:'밤에도 눈에 띈다. 매장 손님이 조금 는다.'},
+  {id:'equip',c:'up',e:'🔧',n:'설비 한 대 추가',cost:200,fx:{cap:1.2},d:'하루에 받을 수 있는 주문이 20% 는다.',need:()=>IT.cap[0]<9000&&!IT.frOnly},
+  {id:'parcel',c:'up',e:'📮',n:'택배 접수 시작',cost:0,fx:{hall:1.04},d:'택배를 맡기러 온 손님이 물건도 산다.',need:()=>IT.frOnly},
+  {id:'fry',c:'up',e:'🍗',n:'즉석 조리 코너',cost:120,fx:{hall:1.03,tk:1.05},d:'치킨과 군고구마를 판다. 한 사람이 쓰는 돈이 는다.',need:()=>IT.frOnly},
+  {id:'sign',c:'up',e:'💡',n:'간판 조명 교체',cost:120,fx:{hall:1.05},d:'밤에도 눈에 띈다. 매장 손님이 조금 는다.'},
   {id:'pack',c:'up',e:'📦',n:'배달 포장 개선',cost:80,fx:{del:1.06},rep:.02,d:'배달 후기가 좋아진다.',need:S=>IT.del>.03&&S.app}];
 const MENU={val:['가성비 메뉴','싸게 많이 판다',{hall:1.1,del:1.1,tk:.97},0], sig:['시그니처 메뉴','비싸도 찾아오게 만든다',{hall:1.04,tk:1.07,cogs:.01},0], sea:['계절 한정 메뉴','석 달 동안 반짝 판다',{hall:1.18,del:1.1},90]};
 const MENU_COST=80, MENU_DAYS=15, MENU_MAX=3;
@@ -1008,12 +1023,21 @@ console.assert(mods({}).hall===1 && mods({fx:[{fx:{hall:2,cogs:.01}},{fx:{hall:1
 const FXN={hall:'매장 손님',del:'배달',tk:'객단가',cap:'처리량'};
 const fxTxt=a=>Object.keys(a.fx).filter(k=>FXN[k]).map(k=>FXN[k]+' '+(a.fx[k]>=1?'+':'')+Math.round((a.fx[k]-1)*100)+'%').join(' · ')+(a.rep?' · 평판 +'+Math.round(a.rep*100):'')+(a.luck?' · 가끔 대박':'');
 console.assert(fxTxt({fx:{hall:1.22}})==='매장 손님 +22%' && fxTxt({fx:{tk:.96},rep:.04})==='객단가 -4% · 평판 +4', '효과 표시 점검 실패');
+const canMenu=()=>!IT.frOnly;   // 편의점은 상품을 본사가 정한다
+/* 지금 수치: 지난달(없으면 이번 달)의 하루 평균. 한 수를 고를 때 기준으로 보여 준다 */
+function nowStat(){ const lm=S.months[S.months.length-1], c=lm||S.cur, d=lm?30:Math.max(1,S.day%30), M=mods(S);
+  return {hd:(c.hall||0)/d, dd:(c.del||0)/d, lost:(c.lost||0)/d, cap:Math.round((IT.cap[0]+IT.cap[1]*S.staff)*M.cap), t:IT.price*S.pp*IT.tk*M.tk}; }
+/* 예상 매출(만원): 지금 주문 수에 효과를 곱한 어림값. 처리량은 놓치던 주문만큼만 는다. days 가 0 이면 한 달 치 */
+function fxGain(fx,days,n){ const k=fx.tk||1, day=n.t/10000*(n.hd*((fx.hall||1)*k-1)+n.dd*((fx.del||1)*k-1)+Math.min(n.lost,(n.hd+n.dd)*((fx.cap||1)-1))); return day*(days||30); }
+console.assert(Math.round(fxGain({hall:1.1},30,{hd:100,dd:0,lost:0,t:10000}))===300 && fxGain({cap:1.2},0,{hd:100,dd:0,lost:0,t:10000})===0, '예상 매출 점검 실패');
+const estTxt=(fx,days)=>{ const n=nowStat(); if(n.hd+n.dd<1) return ''; const g=Math.round(fxGain(fx,days,n)); return fx.cap&&g<1?' · 지금은 놓치는 주문이 없어 효과가 없다':' · 예상 매출 '+(g>=0?'+':'')+g.toLocaleString()+'만 원'+(days?'':'/월'); };
+const nowTxt=()=>{ const n=nowStat(); return '지금 하루 평균: 매장 '+n.hd.toFixed(0)+'건'+(n.dd>=1?' · 배달 '+n.dd.toFixed(0)+'건':'')+(n.cap<9000?' · 처리량 '+n.cap+'건':'')+' · 객단가 '+(Math.round(n.t/100)*100).toLocaleString()+'원'; };
 const noun=()=>({cvs:'상품',ice:'상품',wash:'서비스'})[S.item]||'메뉴';
 const actLive=()=>[...S.fx.filter(x=>x.until).map(x=>`${x.e} ${esc(x.n)} ${x.until-S.day}일 남음`), ...(S.dev?[`🧪 ${esc(S.dev.name)} 개발 ${S.dev.ready-S.day}일 남음`]:[])].join(' · ');
 function actsUI(){ if(S.phase!==4) return ''; const tab=S.actTab||'', busy=S.fx.some(x=>x.pr), live=actLive();
-  const card=a=>{ const done=a.c==='up'&&S.acts.includes(a.id); return `<button class="act" data-act="${a.id}" ${done||(a.c==='pr'&&busy)?'disabled':''}><b>${a.e} ${a.n}</b><span>${fxTxt(a)}</span><em>${done?'했다':(a.cost?won(a.cost):'무료')+(a.days?' · '+a.days+'일':'')}</em></button>`; };
+  const card=a=>{ const done=a.c==='up'&&S.acts.includes(a.id); return `<button class="act" data-act="${a.id}" ${done||(a.c==='pr'&&busy)?'disabled':''}><b>${a.e} ${a.n}</b><span>${fxTxt(a)}${done?'':estTxt(a.fx,a.days)}</span><em>${done?'했다':(a.cost?won(a.cost):'무료')+(a.days?' · '+a.days+'일':'')}</em></button>`; };
   return `<h3>사장의 한 수</h3><p class="hint" id="actl">${live?'진행 중: '+live:''}</p>
-    <div class="seg">${[['menu','🍽️ '+noun()+' 개발'],['pr','📣 홍보'],['up','🔧 가게 투자']].map(([k,t])=>`<button data-acttab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`
+    <div class="seg">${[['menu','🍽️ '+noun()+' 개발'],['pr','📣 홍보'],['up','🔧 가게 투자']].filter(x=>x[0]!=='menu'||canMenu()).map(([k,t])=>`<button data-acttab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`
     +(tab==='menu'?(S.menus.length>=MENU_MAX?`<p class="hint">${noun()} 개발은 한 판에 ${MENU_MAX}번까지다.</p>`
         :S.dev?`<p class="hint">「${esc(S.dev.name)}」을 개발하는 중이다. ${S.dev.ready-S.day}일 뒤에 결과가 나온다.</p>`
         :`<input id="mname" maxlength="12" placeholder="새 ${noun()} 이름을 짓는다" value="${esc(S.mname||'')}" aria-label="새 ${noun()} 이름"><div class="acts">${Object.keys(MENU).map(k=>`<button class="act" data-menu="${k}"><b>${MENU[k][0].replace('메뉴',noun())}</b><span>${MENU[k][1]}</span><em>${won(MENU_COST)} · 개발 ${MENU_DAYS}일</em></button>`).join('')}</div>`)
@@ -1021,12 +1045,12 @@ function actsUI(){ if(S.phase!==4) return ''; const tab=S.actTab||'', busy=S.fx.
       :tab?`<div class="acts">${ACTS.filter(a=>a.c===tab&&(!a.need||a.need(S))).map(card).join('')}</div>${tab==='pr'&&busy?'<p class="hint">홍보는 한 번에 하나만 한다. 지금 하는 것이 끝나면 다시 고를 수 있다.</p>':''}`:''); }
 // 이달의 한 수: 두 달마다 지금 할 수 있는 것 가운데 세 장을 뽑아 보여 준다. 넘겨도 된다
 function monthPick(m){ const busy=S.fx.some(x=>x.pr), pool=ACTS.filter(a=>(!a.need||a.need(S))&&!(a.c==='pr'&&busy)&&!(a.c==='up'&&S.acts.includes(a.id))).map(a=>({a}));
-  if(!S.dev&&S.menus.length<MENU_MAX) Object.keys(MENU).forEach(k=>pool.push({k}));
+  if(canMenu()&&!S.dev&&S.menus.length<MENU_MAX) Object.keys(MENU).forEach(k=>pool.push({k}));
   if(pool.length<2) return;
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(S.rnd()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
-  S.pick=pool.slice(0,3+(S.bonus||0)); S.bonus=0; $('askc').dataset.tone='chance'; $('aske').className='emo'; $('aske').textContent='🃏'; $('askm').textContent=m+'월 · 이달의 한 수'; $('askt').textContent='한 장을 고른다'; $('askd').hidden=true;
+  S.pick=pool.slice(0,3+(S.bonus||0)); S.bonus=0; $('askc').dataset.tone='chance'; $('aske').className='emo'; $('aske').textContent='🃏'; $('askm').textContent=m+'월 · 이달의 한 수'; $('askt').textContent='한 장을 고른다'; $('askd').hidden=false; $('askd').textContent=nowTxt();
   $('askb').innerHTML=(S.pick.some(x=>x.k)?`<input id="pname" maxlength="12" placeholder="새 ${noun()} 이름 (안 지어도 된다)" aria-label="새 ${noun()} 이름">`:'')
-    +S.pick.map((x,i)=>{ const c=x.a?x.a.cost:MENU_COST; return `<button class="act" data-pk="${i}" ${S.cash<c?'disabled':''}><b>${x.a?x.a.e+' '+x.a.n:'🍽️ '+MENU[x.k][0].replace('메뉴',noun())+' 개발'}</b><span>${x.a?fxTxt(x.a):MENU[x.k][1]}</span><em>${c?won(c):'무료'}${x.a?(x.a.days?' · '+x.a.days+'일':''):' · '+MENU_DAYS+'일 뒤'}</em></button>`; }).join('')
+    +S.pick.map((x,i)=>{ const c=x.a?x.a.cost:MENU_COST; return `<button class="act" data-pk="${i}" ${S.cash<c?'disabled':''}><b>${x.a?x.a.e+' '+x.a.n:'🍽️ '+MENU[x.k][0].replace('메뉴',noun())+' 개발'}</b><span>${x.a?fxTxt(x.a)+estTxt(x.a.fx,x.a.days):MENU[x.k][1]+estTxt(MENU[x.k][2],MENU[x.k][3])}</span><em>${c?won(c):'무료'}${x.a?(x.a.days?' · '+x.a.days+'일':''):' · '+MENU_DAYS+'일 뒤'}</em></button>`; }).join('')
     +'<button data-pk="x">이번 달은 넘긴다</button>'; $('sheet').hidden=false; }
 // 이번 달 목표: 해내면 다음 한 수 카드가 한 장 더 나온다
 const GOALS=[['흑자 내기',c=>c.profit>0],['놓친 주문 하루 2건 아래로',c=>c.lost/30<2],['평판 올리기',(c,S)=>S.rep>S.goal.r0],['지난달보다 더 팔기',(c,S)=>c.rev>S.goal.v0]];
@@ -1038,7 +1062,7 @@ function doAct(id){ const a=ACTS.find(x=>x.id===id); if(!a||S.phase!==4||(a.c===
   S.fx.push({id, n:a.n, e:a.e, fx, until:a.days?S.day+a.days:0, pr:a.c==='pr'}); S.acts.push(id); if(a.rep) S.rep=clamp(S.rep+a.rep,.3,1.25);
   S.log.unshift({m:Math.floor(S.day/30)+1, t:a.e+' '+a.n, d:msg+(a.cost?' '+won(a.cost)+'을 썼다.':'')}); pops.push({t:0,v:a.e+' '+a.n,k:1}); gain(30);
   toast('<b>'+a.e+' '+a.n+'</b>'+msg,2600); paintCtl(); paintMonth(); paintDay(); }
-function startMenu(k){ if(S.phase!==4||S.dev||S.menus.length>=MENU_MAX||!MENU[k]||!spend(MENU_COST)) return;
+function startMenu(k){ if(S.phase!==4||!canMenu()||S.dev||S.menus.length>=MENU_MAX||!MENU[k]||!spend(MENU_COST)) return;
   const name=(S.mname||'').replace(/[<>&"]/g,'').trim().slice(0,12)||('새 '+noun()+' '+(S.menus.length+1)+'호'); S.mname='';
   S.dev={name, k, ready:S.day+MENU_DAYS}; S.acts.push('menu'); S.log.unshift({m:Math.floor(S.day/30)+1, t:'🧪 '+esc(name)+' 개발 시작', d:MENU[k][0].replace('메뉴',noun())+'로 방향을 잡았다. '+won(MENU_COST)+'을 썼다.'});
   gain(30); const f=document.activeElement; if(f&&f.blur) f.blur(); paintCtl(); paintMonth(); paintDay(); }
@@ -1064,8 +1088,9 @@ function simDay(S, s, r){
   const room=IT.turn?S.seats*IT.turn:1e9, full=Math.max(0,hall-room); hall-=full;        // 좌석이 다 차면 더 못 받는다
   const want=hall+del, cap=(IT.cap[0]+IT.cap[1]*Math.max(0,S.staff-(ev.out||0)))*M.cap, k=Math.min(1,cap/want);
   const sh=hall*k, sd=del*k, t=IT.price*S.pp*IT.tk*M.tk/10000, rev=(sh+sd)*t;
-  const cost=rev*(IT.cogs[S.brand]+(ev.cogs||0)+M.cogs) + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)+(S.cogsUp||0)) + fx;
-  return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd, cg:rev*(IT.cogs[S.brand]+(ev.cogs||0)+M.cogs), dv:sd*t*(A.deliv+S.fee)};
+  const cgr=IT.cogs[S.brand]/S.pp+(ev.cogs||0)+M.cogs;   // 재료값은 가격과 상관없이 같다. 싸게 팔면 비중이 오른다
+  const cost=rev*cgr + sd*t*(A.deliv+S.fee) + rev*(A.card+(IT.shrink||0)+(S.cogsUp||0)) + fx;
+  return {orders:sh+sd, lost:want-sh-sd, full, rev, cost, hall:sh, del:sd, cg:rev*cgr, dv:sd*t*(A.deliv+S.fee)};
 }
 // 부가세 실효율(가정): 연매출 4,800만 미만 면제, 1억 400만 미만 간이과세 1.5%, 그 위 일반과세 4%
 const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 : .04;
@@ -1073,12 +1098,12 @@ const vatRate = ann => IT.vat!=null ? IT.vat : ann<4800 ? 0 : ann<10400 ? .015 :
 function incomeTax(base){ if(base<=0) return 0; for(const [lim,r,d] of [[1400,.06,0],[5000,.15,126],[8800,.24,576],[15000,.35,1544],[30000,.38,1994],[50000,.40,2594],[100000,.42,3594],[1e12,.45,6594]]) if(base<=lim) return (base*r-d)*1.1; }
 function openStore(){ const it=invest(), s=SPOTS[sel]; S.seats=seatsOf(S.store,s);
   scene=[]; pops=[]; closedToday=false;
-  Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, cogsUp:0, ask:null, pick:null, rk:null, goal:null, bonus:0, asked:{}, sold:null, endNow:false, fx:[], acts:[], menus:[], dev:null, actTab:'', phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
+  Object.assign(S,{xp:0, lv:lvOf(CHAR.xp), q:{}, rentUp:0, wageUp:0, cogsUp:0, rateUp:0, ask:null, pick:null, rk:null, goal:null, bonus:0, asked:{}, sold:null, endNow:false, fx:[], acts:[], menus:[], dev:null, actTab:'', phase:4, inv:it, cash:it.cash, loan:it.loan, pay:pmt(it.loan), rep:A.repStart[S.brand], day:0, comp:0, fee:0, ev:null, vatDue:0, vatPaid:0, princ:0,
     months:[], cur:{rev:0,cost:0,orders:0,lost:0,full:0}, log:[{m:1,t:'가게 문을 열었다',d:'첫 달은 평판이 낮다. 손님이 천천히 는다.'}], rnd:rng(Date.now()%2147483647), acc:0, last:0, dead:false});
   newGoal();
   fly(s.p[0],s.p[1],W<500?.7:1.1,1300); $('hud').hidden=false; render(); ev('open'); loadStreet(); confetti(70); toast('<b>개업</b>첫 달은 평판이 낮다. 손님이 천천히 는다.',2600); requestAnimationFrame(loop); }
 function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
-  c.rev+=r.rev; c.cost+=r.cost; c.cg=(c.cg||0)+(r.cg||0); c.dv=(c.dv||0)+(r.dv||0); c.orders+=r.orders; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
+  c.rev+=r.rev; c.cost+=r.cost; c.cg=(c.cg||0)+(r.cg||0); c.dv=(c.dv||0)+(r.dv||0); c.orders+=r.orders; c.hall=(c.hall||0)+r.hall; c.del=(c.del||0)+r.del; c.lost+=r.lost; c.full+=r.full; S.cash+=r.rev-r.cost;
   const tired=S.staff===0&&!S.off&&!IT.un ? .06 : 0;                                         // 혼자서 쉬는 날 없이 하면 서비스가 무너진다
   S.rep += r.lost>1 ? -.004 : (A.repMax[S.brand]-tired-S.rep)*.008; S.rep=clamp(S.rep,.3,1.25);
   closedToday=!!r.closed;
@@ -1091,7 +1116,7 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
   if(S.dev&&S.dev.ready<=S.day) menuDone();
   if(S.day%30===0){ const n=S.months.length+1, ann=(S.months.reduce((a,m)=>a+m.rev,0)+c.rev)/n*12, vr=vatRate(ann), vat=c.rev*vr;
     c.cost+=vat; c.vat=vat; S.vatDue+=vat; c.profit=c.rev-c.cost;
-    const intr=S.loan*A.loanRate/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
+    const intr=S.loan*(A.loanRate+S.rateUp)/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
     S.months.push(c); c.cash=S.cash; const hit=!!(S.goal&&GOALS[S.goal.i][1](c,S)); if(hit){ S.bonus=Math.min(2,S.bonus+1); gain(80); } newGoal(); gain(100+(c.profit>0?100:0)); saveChar();
     if(c.profit>0) quest('q4'); if(n>=3 && S.months.slice(-3).every(m=>m.profit>0)) quest('q5'); if(n===12 && S.cash>=-1000) quest('q6'); S.cur={rev:0,cost:0,orders:0,lost:0,full:0}; S.ev=null;
     if(n===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:7,t:'📮 세무서 우편: 7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.mail='📮 세무서 우편: 상반기 부가세 '+won(S.vatDue)+' 납부. '; S.vatDue=0; }
@@ -1099,9 +1124,9 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
     if(n===12) return finish();
     const dl=DL.filter((d,i)=>!S.asked[i]&&(!d.need||d.need(S)));   // 같은 선택은 한 판에 한 번만
     if(S.rnd()<.38 && dl.length){ S.ask=dl[Math.floor(S.rnd()*dl.length)]; S.asked[DL.indexOf(S.ask)]=1; S.askM=n+1; showAsk(); }
-    else if(S.rnd()<.6){ const pool=EV.filter(e=>(!e.needDel||(IT.del>.03&&S.app))&&(!e.needStaff||S.staff>0)&&(!e.un||IT.un)), e=pool[Math.floor(S.rnd()*pool.length)]; S.ev=e;
+    else if(S.rnd()<.6){ const pool=EV.filter(e=>(!e.needDel||(IT.del>.03&&S.app))&&(!e.needStaff||S.staff>0)&&(!e.needLoan||S.loan>0)&&(!e.un||IT.un)), e=pool[Math.floor(S.rnd()*pool.length)]; S.ev=e;
       if(e.comp){ S.comp++; const i=Math.floor(S.rnd()*D.st.length/3)*3; newRivals.push(['신규 '+IT.n+'(가상)',D.st[i],D.st[i+1]]); }
-      if(e.fee) S.fee+=e.fee; if(e.rep) S.rep+=e.rep; if(e.once){ S.cash-=e.once; S.cur.cost+=e.once; } S.log.unshift({m:n+1,t:e.t,d:e.d}); }
+      if(e.fee) S.fee+=e.fee; if(e.cup) S.cogsUp+=e.cup; if(e.rate) S.rateUp+=e.rate; if(e.rep) S.rep+=e.rep; if(e.once){ S.cash-=e.once; S.cur.cost+=e.once; } S.log.unshift({m:n+1,t:e.t,d:e.d}); }
     toast('<b>📬 '+n+'월 정산서 '+(c.profit>=0?'+':'')+won(c.profit)+'</b>매출 '+won(c.rev)+' · 나간 돈 '+won(c.cost)+' · 통장 '+won(S.cash)+'. '+(S.mail||'')+(hit?'🎯 목표 달성. 다음 카드가 한 장 더 나온다. ':'')+(S.ev?'다음 달: '+S.ev.t:''),S.mail?6000:3600); S.mail='';
     if(!S.ask && n%2===1) monthPick(n+1);
     paintMonth(); }
@@ -1274,7 +1299,7 @@ function setNum(id,v){ const el=$(id); if(!el||isNaN(v)) return; const k=el.data
 console.assert(Math.round(7003/5)*5===7005 && clamp(Math.round(99999/5)*5,2000,20000)===20000, '숫자 입력 점검 실패');
 const seg=(k,opts)=>`<div class="seg">${opts.map(([v,t])=>`<button data-seg="${k}" data-v="${v}" class="${String(S[k])===String(v)?'sel':''}">${t}</button>`).join('')}</div>`;
 const SHOW={salary:v=>won(+v), pp:v=>(Math.round(IT.price*v/100)*100).toLocaleString()+'원', mkt:v=>won(+v), capital:v=>won(+v), reserve:v=>won(+v)};
-function controls(){ return (IT.el?range('pp',IT.menu+' 가격','pp',.85,1.2,.01,SHOW.pp):'')
+function controls(){ return (IT.el?range('pp',IT.menu+' 가격','pp',.7,1.5,.01,SHOW.pp)+`<p class="hint">가격을 10% 올리면 주문이 약 ${Math.round((1-Math.pow(1.1,-IT.el))*100)}% 준다. 재료값은 그대로라 싸게 팔수록 재료비 비중이 커진다.</p>`:'')
   + (IT.frOnly?'':range('mkt',IT.un?'월 광고비 (지도 광고·전단·SNS)':'월 광고비 (배달앱 광고·전단·SNS)','mkt',0,300,10,SHOW.mkt))
   + (IT.un?'<p class="hint">무인 매장이라 직원과 쉬는 날이 없다.</p>'
     :`<div class="field"><label>직원 (한 명 월 ${A.wage}만 원)</label>${seg('staff',[[0,'혼자'],[1,'1명'],[2,'2명'],[3,'3명']])}</div>`
@@ -1329,6 +1354,7 @@ function render(){
       <dt>상권 · 저녁 유동인구 지수 <span class="tag ${s.t?'real':''}">${s.t?'실데이터':'자료 없음'}</span></dt><dd>${s.t?s.t.n+' · '+s.t.flow:'-'}</dd>
       <dt>이 상권 ${IT.n} 월 매장 매출 ${srcTag(s)}</dt><dd>${won(s.B)}</dd>
       <dt>이 상권 ${IT.n} 연 폐업률 ${srcTag(s)}</dt><dd>${s.cl}%</dd>
+      <dt>상권 성격 <span class="tag real">매물 정보</span></dt><dd>${[s.rs&&'주거',s.of&&'오피스',s.un&&'대학가'].filter(Boolean).join(' · ')||'표시 없음'}${s.fit?` · ${IT.n}에 유리 +${Math.round(s.fit*100)}%`:''}</dd>
       <dt>이 자리 보정 <span class="tag">가정</span></dt><dd>평균의 ${Math.round(s.Le*100)}%</dd>
       <dt>월세 + 관리비 <span class="tag real">실매물</span></dt><dd>${won(s.rent+s.mg)} · 평당 ${(s.rent/s.py).toFixed(1)}만</dd>
       <dt>건물 <span class="tag real">실매물</span></dt><dd>${s.use.replace('근린생활시설','근생')||'-'}${s.yr?' · '+s.yr+'년':''}</dd>
@@ -1391,6 +1417,7 @@ function render(){
     <div class="lv"><b id="lvb">Lv.1</b><span id="lvt"></span><div class="xp"><i id="xpi"></i></div></div>
     <div class="big"><div><small>통장</small><b id="vcash"></b></div><div><small>이번 달 손익</small><b id="vpro"></b></div>
       <div><small>오늘까지 하루 평균 주문</small><b id="vord"></b></div><div><small>평판</small><b id="vrep"></b></div></div>
+    <p class="hint" id="vdet"></p>
     <div id="ctl" style="display:grid;gap:12px">${controls()}</div>
     <div class="bars" id="bars"></div><div style="height:10px"></div>
     <ul class="log" id="log"></ul>
@@ -1399,9 +1426,10 @@ function render(){
   } else { const r=S.res, s=SPOTS[sel], n=S.months.length, T=k=>S.months.reduce((a,m)=>a+(m[k]||0),0), i=S.inv;
     const days=S.off?26:30, hours=IT.hrs*days, wageH=Math.round(r.net*10000/hours), sunk=i.total-i.dep, pay=r.last3>0?Math.ceil(sunk/r.last3):0;
     const cap=IT.cap[0]+IT.cap[1]*S.staff, avgOrd=T('orders')/(n*30), mrev=T('rev')/n, why=[], dm=S.app&&IT.del>.03?IT.del:0, peer=s.B/(1-dm);
+    why.push(`내 돈 ${won(S.capital)}${i.loan?'에 대출 '+won(i.loan)+'을 더해':'으로'} 시작했다. 가게를 여는 데 ${won(i.total)}이 들었다.`);
     why.push(`월평균 매출 ${won(mrev)}. 이 상권 ${IT.n} 평균(${won(peer)}, 배달 포함 추정)의 ${Math.round(mrev/peer*100)}%다.`);
-    why.push(`하루 평균 ${avgOrd.toFixed(0)}건을 팔았다.`+(cap<9000?(IT.un?` 기계가 감당하는 양은 하루 ${cap}건이다.`:` 지금 인원이 감당하는 양은 하루 ${cap}건이다.`):''));
-    if(T('lost')/(n*30)>2) why.push(`${IT.un?'기계가 다 돌고 있어':'일손이 모자라'} 하루 평균 ${(T('lost')/(n*30)).toFixed(0)}건을 놓쳤다. 놓친 날은 평판도 깎였다.`);
+    why.push(`하루 평균 ${avgOrd.toFixed(0)}건을 팔았다${T('del')>n*30?` (매장 ${(T('hall')/(n*30)).toFixed(0)}건, 배달 ${(T('del')/(n*30)).toFixed(0)}건)`:''}.`+(cap<9000?(IT.un?` 기계가 감당하는 양은 하루 ${cap}건이다.`:` 지금 인원이 감당하는 양은 하루 ${cap}건이다.`):''));
+    if(T('lost')/(n*30)>.5) why.push(`${IT.un?'기계가 다 돌고 있어':'일손이 모자라'} 하루 평균 ${(T('lost')/(n*30)).toFixed(0)}건, ${n}개월 동안 모두 ${Math.round(T('lost')).toLocaleString()}건을 놓쳤다. 놓친 날은 평판도 깎였다.`);
     if(T('full')/(n*30)>1) why.push(`좌석 ${S.seats}석이 꽉 차 하루 평균 ${(T('full')/(n*30)).toFixed(0)}건을 돌려보냈다. 이 업종은 평수가 매출 한도다.`);
     if(IT.un) why.push(`사람을 쓰지 않아 인건비가 0원이다. 대신 도난·파손·고장과 청소가 전부 사장 일이고, 하루 ${IT.hrs}시간쯤 든다고 봤다.`);
     if(cap>avgOrd*2 && S.staff) why.push('직원 수에 비해 주문이 적었다. 인건비가 손익을 눌렀다.');
@@ -1512,6 +1540,7 @@ function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.d
   $('hud').innerHTML=`<span><b>2027년 ${m%12+1}월 ${d+1}일</b> ${'금토일월화수목'[S.day%7]}</span><span>${d>=5&&p<0&&(S.cash+1000)/(-p/d)<90?`<b class="neg">⚠️ D-${Math.max(0,Math.floor((S.cash+1000)/(-p/d)))}</b> `:''}통장 <b class="${S.cash<0?'neg':''}">${won(S.cash)}</b></span>`;
   if(!$('vcash')) return; $('vcash').textContent=won(S.cash); $('vcash').className=S.cash<0?'neg':'';
   $('vpro').textContent=won(p); $('vpro').className=p>=0?'pos':'neg'; $('vord').textContent=d?(c.orders/d).toFixed(0)+'건':'-'; $('vrep').textContent=(S.rep*100).toFixed(0)+'점';
+  const vd=$('vdet'); if(vd) vd.textContent=(d?'이번 달 하루 평균: 매장 '+((c.hall||0)/d).toFixed(0)+'건'+((c.del||0)/d>=1?' · 배달 '+(c.del/d).toFixed(0)+'건':'')+(c.lost/d>=.5?' · '+(IT.un?'기계가 다 돌아':'일손이 모자라')+' 놓침 '+(c.lost/d).toFixed(0)+'건':'')+(c.full/d>=.5?' · 자리가 없어 돌려보냄 '+(c.full/d).toFixed(0)+'건':'')+' · ':'')+'시작 자금: 내 돈 '+won(S.capital)+(S.inv.loan?' + 대출 '+won(S.inv.loan):'');
   const a=LVX[S.lv-1], b=LVX[S.lv]; $('lvb').textContent='Lv.'+S.lv; $('lvt').textContent=STN[STG[S.lv-1]]+(b?' · 다음 레벨까지 경험치 '+Math.round(b-CHAR.xp):' · 최고 레벨');
   const al=$('actl'), lv=actLive(); if(al&&lv) al.textContent='진행 중: '+lv.replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c));
   $('xpi').style.width=(b?clamp((CHAR.xp-a)/(b-a),0,1)*100:100)+'%'; }
