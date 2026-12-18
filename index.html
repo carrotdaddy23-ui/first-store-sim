@@ -579,7 +579,7 @@ const TONE={crisis:'위기',chance:'기회',fork:'갈림길'};
 function stack(seg, fmt){ seg=seg.filter(x=>x[1]>0); const tot=seg.reduce((a,x)=>a+x[1],0)||1;
   return `<div class="stack">${seg.map(x=>`<i style="flex:${x[1]};background:var(${x[2]})"></i>`).join('')}</div><ul class="lg">${seg.map(x=>`<li><i style="background:var(${x[2]})"></i>${x[0]} <b>${fmt(x[1],tot)}</b></li>`).join('')}</ul>`; }
 function showAsk(){ const d=S.ask, dd=typeof d.d==='function'?d.d(S):d.d; $('askc').dataset.tone=d.k||'fork'; $('aske').className='emo'; $('aske').textContent=d.e||'❓';
-  $('askm').textContent=S.askM+'월 · '+TONE[d.k||'fork']+' · 실제 사연'; $('askt').textContent=d.t; $('askd').textContent=(dd||'').split('. ')[0].replace(/([^.?!])$/,'$1.'); $('askd').hidden=!dd;
+  $('askm').textContent=mLab(S.askM)+' · '+TONE[d.k||'fork']+' · 실제 사연'; $('askt').textContent=d.t; $('askd').textContent=(dd||'').split('. ')[0].replace(/([^.?!])$/,'$1.'); $('askd').hidden=!dd;
   $('askb').innerHTML=['a','b'].map(k=>`<button data-o="${k}"><b>${k==='a'?'← ':''}${d[k][0]}${k==='b'?' →':''}</b><span>${d[k][1]}</span></button>`).join(''); $('sheet').hidden=false; }
 const SHARE='https://carrotdaddy23-ui.github.io/first-store-sim/';
 // 홈 화면 설치. 공개 주소에서만 켠다(아티팩트 안에서는 서비스 워커가 돌지 않는다)
@@ -774,7 +774,7 @@ function epShow(e,nm){ if(!e||!ITEMS[e.it]) return; const it=ITEMS[e.it], mx=Mat
     <div class="chips" style="justify-content:flex-start"><i>${e.d?e.m+'개월 만에 폐업':'등급 '+e.g}</i><i>월평균 ${won(e.avg)}</i><i>마지막 통장 ${won(e.cash)}</i></div>
     <div class="epbar" aria-label="달마다 손익">${e.P.map(v=>`<i class="${v<0?'n':''}" style="height:${Math.round(Math.abs(v)/mx*100)}%" title="${won(v)}"></i>`).join('')}</div>
     <p class="hint">${e.m}개월 동안의 달마다 손익. 초록은 흑자, 빨강은 적자.</p>
-    <ol class="epl">${e.L.map(([m,t])=>`<li><b>${m>12?'끝':m+'월'}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+    <ol class="epl">${e.L.map(([m,t])=>`<li><b>${m>e.m?'끝':mLab(m)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
     ${e.id&&CAN?`<button data-epcopy="${e.id}">🔗 이 기록 링크 복사</button>`:''}${IDX.areas.some(a=>a.id===e.a)?'<button class="go" data-eptry="1">같은 동네, 같은 업종으로 나도 해 본다</button>':''}<button data-epx="1">닫기</button>`;
   $('epv').hidden=false; $('epc').scrollTop=0; }
 async function epOpen(id){ const mine=lsGet('sim-eps',[]).find(e=>e.id===id); if(mine) return epShow(mine); if(!CAN) return;
@@ -819,7 +819,8 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v4.1', NEWS=[
+const VER='v4.2', NEWS=[
+['v4.2','12월 18일','이어 하기. 한 해를 흑자로 끝내면 같은 가게로 2년차, 3년차를 계속한다. 장기 운영 순위가 생겼다'],
 ['v4.1','12월 18일','가격 폭을 넓혔다. 한 수마다 예상 매출이 보인다. 물가·금리·축제 사건, 상권 성격 반영, 소문에 바로 한마디'],
 ['v4.0.1','12월 14일','구글 로그인 버튼을 눌러도 창이 안 뜨던 것을 고쳤다'],
 ['v4.0','12월 14일','구글 계정으로 이어 하기. 다른 기기에서도 엽전과 순위가 따라온다'],
@@ -838,7 +839,7 @@ const VER='v4.1', NEWS=[
 ['v1.0','11월 27일','첫 공개: 역 55곳, 업종 11종, 실제 임대 매물']];
 const newsBox=()=>`<details class="news"><summary><b>${VER}</b> 새 소식</summary><ul>${NEWS.map(n=>`<li><b>${n[0]}</b> <small>${n[1]}</small><br>${n[2]}</li>`).join('')}</ul></details>`;
 const DAY=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-const QP=[['폐업 없이 1년을 버틴다',r=>!r.dead&&r.n===12],['등급 B 이상을 받는다',r=>'SAB'.includes(r.g)],['월평균 흑자로 끝낸다',r=>r.avg>0],['흑자인 달을 6번 넘긴다',r=>r.plus>=6],['서울 밖에서 한 판 한다',r=>r.sido!=='서울'],['이번 주 도전 자리에서 한 판 한다',r=>r.wk]];
+const QP=[['폐업 없이 1년을 버틴다',r=>!r.dead&&r.n%12===0],['등급 B 이상을 받는다',r=>'SAB'.includes(r.g)],['월평균 흑자로 끝낸다',r=>r.avg>0],['흑자인 달을 6번 넘긴다',r=>r.plus>=6],['서울 밖에서 한 판 한다',r=>r.sido!=='서울'],['이번 주 도전 자리에서 한 판 한다',r=>r.wk]];
 const quests=()=>{ const r=rng([...DAY()].reduce((a,c)=>a*31+c.charCodeAt(0)|0,5)), k=KEYS[Math.floor(r()*KEYS.length)], h=QP[Math.floor(r()*(CAN?QP.length:QP.length-1))];
   return [['아무 자리에서나 한 판을 끝낸다',()=>true],[`오늘의 업종 ${ITEMS[k].ic} ${ITEMS[k].n} 가게를 한 판 한다`,x=>x.item===k],h]; };
 const qState=()=>{ const q=lsGet('sim-q',{}); return q.d===DAY()?q:{d:DAY(),done:[0,0,0]}; };
@@ -911,18 +912,18 @@ const DCT={g:['👑','지난주 1위'],s:['🥈','지난주 2위'],b:['🥉','�
 const deco=r=>{ const d=r&&r.dc||'', c=DCT[d[0]]; return (c?`<i class="dc" title="${c[1]}">${c[0]}</i>`:'')+(d.includes('h')?'<i class="dc" title="명예의 전당">🏛️</i>':'')+(r&&r.wn>=2?`<i class="wn">${r.wn}주째</i>`:''); };
 console.assert(deco({dc:'gh',wn:3}).includes('👑')&&deco({dc:'gh',wn:3}).includes('3주째')&&deco({})==='', '꾸미기 표시 점검 실패');
 const rkList=R=>`<ol class="rank">${R.map((r,i)=>{ const it=ITEMS[r.it], ar=r.a&&IDX.areas.find(a=>a.id===r.a);
-  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}${deco(r)}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
+  return `<li class="${r.nm===J.me?'me':''}"><i>${['🥇','🥈','🥉'][i]||i+1}</i>${chc(r.ch)}<b>${esc(r.cn||r.nm)}${r.nm===J.me?' (나)':''}${deco(r)}</b><small>${it?it.ic+' '+(ar?ar.n+' ':'')+it.n+' · ':''}${r.d?r.m+'개월 만에 폐업':'등급 '+r.g+' · 월평균 '+won(r.avg)+(r.m>12?' · '+Math.floor(r.m/12)+'년 운영':'')}${r.ep?` <button class="epm" data-ep="${r.ep}">📼 기록</button>`:''}</small></li>`; }).join('')}</ol>`;
 const upTxt=()=>{ const u=J&&J.my&&J.my.up; return u?`바로 위 ${esc(u.cn||u.nm)} · 월평균 ${won(u.avg)}. ${won(u.avg-J.my.avg+1)} 더 벌면 잡는다`:''; };
 const rkTxt=()=>S.rk?`🏆 이번 주 <b>${S.rk.total}명 중 ${S.rk.pos}위</b>${S.rk.best>Math.round(S.res.avg)?' · 내 최고 기록 '+won(S.rk.best):''}${S.rk.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}${S.rk.wpos?`<small>🚩 이번 주 도전 자리 ${S.rk.wtotal}명 중 <b>${S.rk.wpos}위</b></small>`:''}`:'순위를 매기는 중';
 const myDeco=()=>{ const d=(J&&J.mine&&J.mine.dc)||'', c=DCT[d[0]]; return (c?`<p class="myrk">${c[0]} ${c[1]}. 이번 주 동안 ${d[0]==='g'?'금관':d[0]==='s'?'은메달':'동메달'}을 단다</p>`:'')+(d.includes('h')?'<p class="hint">🏛️ 명예의 전당에 이름이 있다.</p>':''); };
 const myRk=()=>{ const m=J&&J.my, o=lsGet('sim-rk',null); if(!m) return myDeco(); const dn=o&&o.wk===J.wk&&m.pos>o.pos;
   return myDeco()+`<p class="myrk ${dn?'dn':''}">${dn?`📉 내 순위가 <b>${o.pos}위에서 ${m.pos}위로</b> 밀렸다`:`🏆 지금 내 순위 <b>${m.total}명 중 ${m.pos}위</b>`}${m.pos>1&&upTxt()?'<small>'+upTxt()+'</small>':''}</p>`; };
 const TAB={
-  bang(){ const w=wkPick(), it=ITEMS[w.item], my=lsGet('sim-wk',{}), R={top:J.top||[], wk:J.rank, hall:J.hall||[], fame:[]}[JR], F=J.fame||[], wks=[...new Set(F.map(r=>r.wk))];
-    return `<div class="seg">${[['top','이번 주'],['wk','도전 자리'],['hall','역대 최고'],['fame','명예의 전당']].map(([k,t])=>`<button data-jr="${k}" class="${JR===k?'sel':''}">${t}</button>`).join('')}</div>
+  bang(){ const w=wkPick(), it=ITEMS[w.item], my=lsGet('sim-wk',{}), R={top:J.top||[], wk:J.rank, hall:J.hall||[], long:J.long||[], fame:[]}[JR], F=J.fame||[], wks=[...new Set(F.map(r=>r.wk))];
+    return `<div class="seg">${[['top','이번 주'],['wk','도전 자리'],['hall','역대 최고'],['long','장기 운영'],['fame','명예의 전당']].map(([k,t])=>`<button data-jr="${k}" class="${JR===k?'sel':''}">${t}</button>`).join('')}</div>
     ${JR==='wk'?`<div class="box"><b>${w.area.n} ${it.ic} ${it.n}</b><p class="hint">모두 같은 자리, 같은 업종으로 겨룬다. 월요일마다 바뀐다.${my.wk===WK()?` 내 최고 월평균 ${won(my.avg)}.`:''}</p><button class="go" data-wkgo="1">이 자리에서 도전한다</button></div>`
       :JR==='fame'?`<p class="hint">주마다 1~3위가 여기에 남는다. 월요일에 지난주 순위가 올라온다.</p>${wks.length?wks.map(k=>`<h4 class="fwk">🏛️ ${+k.slice(5,7)}월 ${+k.slice(8,10)}일 주</h4>`+rkList(F.filter(r=>r.wk===k))).join(''):'<p class="hint">아직 끝난 주가 없다. 이번 주 1위가 첫 줄에 오른다.</p>'}`
-      :`<p class="hint">${JR==='top'?'어느 자리든 한 판을 끝내면 오른다. 월요일에 새로 시작한다.':'지금까지 나온 가장 좋은 기록이다.'} 기준은 월평균 손익.</p>`}
+      :`<p class="hint">${JR==='top'?'어느 자리든 한 판을 끝내면 오른다. 월요일에 새로 시작한다.':JR==='long'?'1년을 흑자로 끝내고 이어 간 가게다. 오래 한 순서, 같으면':'지금까지 나온 가장 좋은 기록이다.'} 기준은 월평균 손익.</p>`}
     ${JR==='top'?rkInfo():''}${JR==='fame'?'':R.length?rkList(R):'<p class="hint">아직 기록이 없다. 지금 올리면 1등이다.</p>'}${JR==='top'&&J.my&&!R.some(r=>r.nm===J.me)?`<p class="myrk">🏆 ${J.my.pos}위 <b>${esc(CHAR.name||J.me)} (나)</b><small>월평균 ${won(J.my.avg)}</small></p>`:''}${JR==='top'&&!CHAR.name?'<p class="hint">지금은 임시 이름으로 올라간다. 첫 화면에서 사장 이름을 지으면 순위에 그 이름이 나온다.</p>':''}
     <p class="hint">👑 지난주 1위 · 🥈🥉 2·3위는 이번 주 동안 단다. 🏛️ 전당에 오른 사장. ○주째는 순위에 오른 주 수.</p>
     <button data-tab="ju">🍶 주막에서 떠들기</button>`; },
@@ -1048,7 +1049,7 @@ function monthPick(m){ const busy=S.fx.some(x=>x.pr), pool=ACTS.filter(a=>(!a.ne
   if(canMenu()&&!S.dev&&S.menus.length<MENU_MAX) Object.keys(MENU).forEach(k=>pool.push({k}));
   if(pool.length<2) return;
   for(let i=pool.length-1;i>0;i--){ const j=Math.floor(S.rnd()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
-  S.pick=pool.slice(0,3+(S.bonus||0)); S.bonus=0; $('askc').dataset.tone='chance'; $('aske').className='emo'; $('aske').textContent='🃏'; $('askm').textContent=m+'월 · 이달의 한 수'; $('askt').textContent='한 장을 고른다'; $('askd').hidden=false; $('askd').textContent=nowTxt();
+  S.pick=pool.slice(0,3+(S.bonus||0)); S.bonus=0; $('askc').dataset.tone='chance'; $('aske').className='emo'; $('aske').textContent='🃏'; $('askm').textContent=mLab(m)+' · 이달의 한 수'; $('askt').textContent='한 장을 고른다'; $('askd').hidden=false; $('askd').textContent=nowTxt();
   $('askb').innerHTML=(S.pick.some(x=>x.k)?`<input id="pname" maxlength="12" placeholder="새 ${noun()} 이름 (안 지어도 된다)" aria-label="새 ${noun()} 이름">`:'')
     +S.pick.map((x,i)=>{ const c=x.a?x.a.cost:MENU_COST; return `<button class="act" data-pk="${i}" ${S.cash<c?'disabled':''}><b>${x.a?x.a.e+' '+x.a.n:'🍽️ '+MENU[x.k][0].replace('메뉴',noun())+' 개발'}</b><span>${x.a?fxTxt(x.a)+estTxt(x.a.fx,x.a.days):MENU[x.k][1]+estTxt(MENU[x.k][2],MENU[x.k][3])}</span><em>${c?won(c):'무료'}${x.a?(x.a.days?' · '+x.a.days+'일':''):' · '+MENU_DAYS+'일 뒤'}</em></button>`; }).join('')
     +'<button data-pk="x">이번 달은 넘긴다</button>'; $('sheet').hidden=false; }
@@ -1119,9 +1120,9 @@ function stepDay(){ const s=SPOTS[sel], r=simDay(S,s,S.rnd), c=S.cur;
     const intr=S.loan*(A.loanRate+S.rateUp)/12, pr=Math.min(S.loan,S.pay-intr); S.loan-=pr; S.cash-=pr; S.princ+=pr;   // 원리금균등: 이자는 비용, 원금은 통장에서만 나간다
     S.months.push(c); c.cash=S.cash; const hit=!!(S.goal&&GOALS[S.goal.i][1](c,S)); if(hit){ S.bonus=Math.min(2,S.bonus+1); gain(80); } newGoal(); gain(100+(c.profit>0?100:0)); saveChar();
     if(c.profit>0) quest('q4'); if(n>=3 && S.months.slice(-3).every(m=>m.profit>0)) quest('q5'); if(n===12 && S.cash>=-1000) quest('q6'); S.cur={rev:0,cost:0,orders:0,lost:0,full:0}; S.ev=null;
-    if(n===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:7,t:'📮 세무서 우편: 7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.mail='📮 세무서 우편: 상반기 부가세 '+won(S.vatDue)+' 납부. '; S.vatDue=0; }
+    if(n%12===6 && vr>=.04 && S.vatDue>1){ S.cash-=S.vatDue; S.vatPaid+=S.vatDue; S.log.unshift({m:n+1,t:'📮 세무서 우편: 7월 25일, 상반기 부가세를 냈다',d:won(S.vatDue)+'이 통장에서 한 번에 나갔다. 매출에 섞여 들어온 세금은 내 돈이 아니다.'}); S.mail='📮 세무서 우편: 상반기 부가세 '+won(S.vatDue)+' 납부. '; S.vatDue=0; }
     if(S.cash<-1000){ S.dead=true; return finish(); }
-    if(n===12) return finish();
+    if(n%12===0) return finish();
     const dl=DL.filter((d,i)=>!S.asked[i]&&(!d.need||d.need(S)));   // 같은 선택은 한 판에 한 번만
     if(S.rnd()<.38 && dl.length){ S.ask=dl[Math.floor(S.rnd()*dl.length)]; S.asked[DL.indexOf(S.ask)]=1; S.askM=n+1; showAsk(); }
     else if(S.rnd()<.6){ const pool=EV.filter(e=>(!e.needDel||(IT.del>.03&&S.app))&&(!e.needStaff||S.staff>0)&&(!e.needLoan||S.loan>0)&&(!e.un||IT.un)), e=pool[Math.floor(S.rnd()*pool.length)]; S.ev=e;
@@ -1138,12 +1139,19 @@ function loop(ts){ if(S.phase!==4) return; const dt=Math.min(100,ts-(S.last||ts)
   try{ drawScene(dt); }catch(e){ console.error(e); }   // 풍경 그림이 탈 나도 장사는 계속 돈다
   if(S.phase===4){ paintDay(); draw(); requestAnimationFrame(loop); } }
 const shopName=()=>((S&&S.sname)||'').trim()||(CHAR.name?CHAR.name+'네 ':'우리 ')+IT.n;
+/* 이어 하기: 한 해를 흑자로 끝내면 같은 가게로 다음 해를 한다. 재계약으로 월세가 5% 오르고(법정 상한), 그해 종합소득세를 낸다 */
+const mLab=m=>m>12?Math.ceil(m/12)+'년차 '+((m-1)%12+1)+'월':m+'월';
+console.assert(mLab(12)==='12월' && mLab(13)==='2년차 1월' && mLab(24)==='2년차 12월', '달 표시 점검 실패');
+const canCont=()=>S.phase===5&&!S.dead&&S.sold==null&&!S.endNow&&S.months.length%12===0&&S.res.yp>0;
+function contYear(){ if(!canCont()) return; const tax=S.res.tax; S.yr=(S.yr||1)+1; S.cash-=tax; S.taxPaid=(S.taxPaid||0)+tax; S.rentUp+=.05; S.asked={}; S.rk=null; S.last=0; S.phase=4;
+  S.log.unshift({m:S.months.length+1, t:'📅 '+S.yr+'년차를 시작했다', d:'재계약으로 월세가 5% 올랐다.'+(tax>1?' 지난해 종합소득세 '+won(tax)+'을 냈다.':'')});
+  newGoal(); $('hud').hidden=false; render(); toast('<b>'+S.yr+'년차</b>같은 가게로 계속한다. 월세가 5% 올랐다.',2600); requestAnimationFrame(loop); }
 function finish(){ S.coin=null; CHAR.runs++; saveChar(); S.phase=5; S.ask=null; S.pick=null; $('sheet').hidden=true; walkers=[]; floaters=[]; $('toast').classList.remove('on');
   setTimeout(() => { if(S.phase!==5) return; if(S.dead){ const P=$('panel'); P.classList.add('shake'); setTimeout(()=>P.classList.remove('shake'),600); } else if('SAB'.includes(S.res.grade)) confetti(130); }, 450); const P=S.months.map(m=>m.profit), n=P.length, sum=P.reduce((a,b)=>a+b,0), avg=sum/n, last3=P.slice(-3).reduce((a,b)=>a+b,0)/Math.min(3,n);
-  const i=S.inv, depr=(i.interior+i.equip+i.sign+i.furn+i.fran)/5*n/12, tax=incomeTax(sum-depr-150);
+  const i=S.inv, yn=n-12*((S.yr||1)-1), yp=P.slice(-yn).reduce((a,b)=>a+b,0), dY=(i.interior+i.equip+i.sign+i.furn+i.fran)/5, depr=dY*n/12, tax=incomeTax(yp-dY*yn/12-150), tp=S.taxPaid||0;
   // 지금 접으면: 보증금은 돌려받고, 권리금은 절반만, 설비는 20%만 건진다고 본다(가정). 원상복구비와 남은 대출을 뺀다
   const exit=S.cash+i.dep+(S.sold!=null?S.sold:i.prem*.5)+(i.equip+i.furn)*.2-SPOTS[sel].py*A.restore-S.loan-S.vatDue-tax;
-  S.res={sum, avg, last3, depr, tax, exit, net:(sum-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
+  S.res={sum, avg, last3, depr, tax, exit, yp, net:(sum-tp-tax)/n, grade:S.dead?'F':(g=>g>=700?'S':g>=450?'A':g>=250?'B':g>=0?'C':'D')(avg*(IT.un?2.3:1))};
   S.wkOk=!!(CAN&&CH&&CH.wk===WK()&&CH.area===AREA.id&&CH.item===S.item&&sel===Math.floor(CH.k*SPOTS.length));
   if(S.wkOk){ const my=lsGet('sim-wk',{}); if(my.wk!==CH.wk||avg>my.avg) lsSet('sim-wk',{wk:CH.wk,avg:Math.round(avg)}); }
   const rkUp=id=>{ if(CAN&&id) post('/rank',{ep:id,ch:myCh(),cn:CHAR.name||'',wk:S.wkOk?1:0,q:S.qIdx||[]}).then(j=>{ if(j&&j.pos){ S.rk=j; if(j.coin){ S.coin=j.coin; const c5=$('coin5'); if(c5) c5.innerHTML=coinTxt(j.coin); } lsSet('sim-rk',{wk:WK(),pos:j.pos}); const e=$('rk5'); if(e) e.innerHTML=rkTxt(); loadStreet(); } }); };
@@ -1472,10 +1480,10 @@ function render(){
     const line=`<svg class="line" viewBox="0 0 300 92" role="img" aria-label="통장 잔고 변화"><line x1="10" x2="290" y1="${py(0)}" y2="${py(0)}" stroke="var(--line)" stroke-dasharray="4 4"/>
       <polyline class="ln" pathLength="1" fill="none" stroke="var(--${cs[cs.length-1]>=cs[0]?'good':'bad'})" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" points="${cs.map((v,k)=>px(k).toFixed(1)+','+py(v).toFixed(1)).join(' ')}"/>
       <circle cx="${px(cs.length-1)}" cy="${py(cs[cs.length-1])}" r="5" fill="var(--ink)"/><text x="12" y="12" font-size="10" fill="var(--sub)">개업 날 ${won(cs[0])}</text><text x="288" y="12" font-size="10" text-anchor="end" fill="var(--sub)">마지막 ${won(cs[cs.length-1])}</text></svg>`;
-    S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} 1년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
-    P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n<12?n+'개월 차에 가게를 정리했다':'1년 결산'}</h2>
+    S.share=`[그럼에도불구하고사장할래] ${AREA.n} ${IT.n} ${Math.ceil(n/12)}년 차\n등급 ${r.grade} · 월평균 ${won(r.avg)} · ${ty[0]}\n같은 자리에서 나보다 잘할 수 있어?\n${SHARE}#go-${AREA.id}-${S.item}-${String(s.no).replace(/[^0-9a-z]/gi,'')}-${av>=0?'p':'m'}${Math.abs(av)}`;
+    P.innerHTML=`<h2>${S.dead?n+'개월 만에 문을 닫았다':S.sold!=null?n+'개월 차에 가게를 넘겼다':n%12?n+'개월 차에 가게를 정리했다':n/12+'년 결산'}</h2>
     <div class="grade"><div class="g">${r.grade}</div><p><b>월평균 손익 ${num('avg',r.avg,r.avg>=0?'pos':'neg','span')}</b><br><span class="hint">${AREA.n} ${s.n} · ${IT.n} · ${S.brand==='fr'?'프랜차이즈':'개인 브랜드'}</span></p></div>
-    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${CAN?`<p class="rk coin" id="coin5">${coinTxt(S.coin)||'🪙 엽전을 세는 중'}</p>`:''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 퀘스트 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n===12&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
+    ${CAN?`<p class="rk" id="rk5">${rkTxt()}</p>`:''}${CAN&&!CHAR.name?'<p class="hint">순위에는 임시 이름으로 올라갔다. 첫 화면에서 사장 이름을 지으면 바로 그 이름으로 바뀐다.</p>':''}${CAN?`<p class="rk coin" id="coin5">${coinTxt(S.coin)||'🪙 엽전을 세는 중'}</p>`:''}${S.dexNew?`<p class="rk">🗺️ 정복 지도에 새 칸<small>${AREA.n} ${IT.n} · ${IDX.areas.length*KEYS.length}칸 중 ${S.dexCnt}칸</small></p>`:''}${S.qGot&&S.qGot.length?`<p class="rk">📋 오늘의 퀘스트 달성<small>${S.qGot.join(' · ')}</small></p>`:''}${CAN&&!S.dead&&n%12===0&&(!s.own||s.own.me||av>s.own.avg)?'<p class="rk">👑 이 자리 주인이다</p>':''}
     <div class="vs"><div><small>회사에 남은 나 · 월 소득</small><b>${won(sal)}</b><span>한 달 174시간</span></div><i>VS</i>
       <div class="${diff>=0?'win':'lose'}"><small>${IT.un?'부업 사장이 된 나':'사장이 된 나'} · 월 소득</small>${num('me',me,'','b')}<span>한 달 ${Math.round(hrsMe)}시간</span></div></div>
     <div class="type"><small>나의 사장 유형</small><b>${ty[0]}</b></div>
@@ -1505,6 +1513,7 @@ function render(){
     <div class="bars" id="bars"></div>
     <h3>숫자로 본 근거</h3><ul class="why">${why.map(w=>`<li>${w}</li>`).join('')}</ul></details>
     <details class="more"><summary>실전 노트: 계약 전에 볼 것, 개업 전에 할 일</summary><ul class="chk">${checks(s).map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul><ul>${todo().map(t=>`<li>${t}</li>`).join('')}</ul></details>
+    ${canCont()?`<button class="go" id="cont">${n/12+1}년차 이어서 장사한다</button><p class="hint">같은 가게, 같은 통장으로 계속한다. 재계약으로 월세가 5% 오르고 올해 종합소득세 ${won(r.tax)}을 낸다. 2년을 채우면 장기 운영 순위에 오른다.</p>`:''}
     <button data-epl="0">📼 이번 판 플레이 기록 보기</button>
     <button id="again">업종과 동네부터 다시 고른다</button>
     <a class="uf" href="https://ufleet.co.kr/?utm_source=jari-sim&utm_medium=game&utm_content=result-ad" target="_blank" rel="noopener"><i>광고</i><span><b>유플릿</b> 인터넷+전화 개통 시 포스기 또는 CCTV 0원</span><em>›</em></a>${pastRuns()}`;
@@ -1537,7 +1546,7 @@ function pastRuns(){ const E=lsGet('sim-eps',[]);
   if(E.length) return `<h3>내 플레이 기록</h3><ul class="ghost">${E.map((e,i)=>ITEMS[e.it]?`<li class="${e.d?'dead':''}"><span class="ic">${ITEMS[e.it].ic}</span><span class="nm">${esc(e.an)} ${ITEMS[e.it].n}</span><button data-epl="${i}">보기</button><small>${e.d?e.m+'개월 만에 폐업':'등급 '+e.g+' · 월평균 '+won(e.avg)}</small></li>`:'').join('')}</ul>`;
   return RUNS.length?`<div class="tw"><table><thead><tr><th>지난 판</th><th>업종</th><th>등급</th><th>월평균</th></tr></thead><tbody>${RUNS.map(r=>`<tr><td>${r.spot}</td><td>${r.item}${r.brand==='fr'?' 가맹':''}</td><td>${r.grade}</td><td class="${r.avg>=0?'pos':'neg'}">${won(r.avg)}</td></tr>`).join('')}</tbody></table></div>`:''; }
 function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.day/30);
-  $('hud').innerHTML=`<span><b>2027년 ${m%12+1}월 ${d+1}일</b> ${'금토일월화수목'[S.day%7]}</span><span>${d>=5&&p<0&&(S.cash+1000)/(-p/d)<90?`<b class="neg">⚠️ D-${Math.max(0,Math.floor((S.cash+1000)/(-p/d)))}</b> `:''}통장 <b class="${S.cash<0?'neg':''}">${won(S.cash)}</b></span>`;
+  $('hud').innerHTML=`<span><b>${2027+Math.floor(m/12)}년 ${m%12+1}월 ${d+1}일</b> ${'금토일월화수목'[S.day%7]}</span><span>${d>=5&&p<0&&(S.cash+1000)/(-p/d)<90?`<b class="neg">⚠️ D-${Math.max(0,Math.floor((S.cash+1000)/(-p/d)))}</b> `:''}통장 <b class="${S.cash<0?'neg':''}">${won(S.cash)}</b></span>`;
   if(!$('vcash')) return; $('vcash').textContent=won(S.cash); $('vcash').className=S.cash<0?'neg':'';
   $('vpro').textContent=won(p); $('vpro').className=p>=0?'pos':'neg'; $('vord').textContent=d?(c.orders/d).toFixed(0)+'건':'-'; $('vrep').textContent=(S.rep*100).toFixed(0)+'점';
   const vd=$('vdet'); if(vd) vd.textContent=(d?'이번 달 하루 평균: 매장 '+((c.hall||0)/d).toFixed(0)+'건'+((c.del||0)/d>=1?' · 배달 '+(c.del/d).toFixed(0)+'건':'')+(c.lost/d>=.5?' · '+(IT.un?'기계가 다 돌아':'일손이 모자라')+' 놓침 '+(c.lost/d).toFixed(0)+'건':'')+(c.full/d>=.5?' · 자리가 없어 돌려보냄 '+(c.full/d).toFixed(0)+'건':'')+' · ':'')+'시작 자금: 내 돈 '+won(S.capital)+(S.inv.loan?' + 대출 '+won(S.inv.loan):'');
@@ -1546,9 +1555,10 @@ function paintDay(){ const d=S.day%30, c=S.cur, p=c.rev-c.cost, m=Math.floor(S.d
   $('xpi').style.width=(b?clamp((CHAR.xp-a)/(b-a),0,1)*100:100)+'%'; }
 function paintMonth(){ const gl=$('goal'); if(gl&&S.goal) gl.innerHTML='🎯 이번 달 목표 <b>'+GOALS[S.goal.i][0]+'</b>'+(S.bonus?' · 다음 카드 +'+S.bonus+'장':'');
   const b=$('bars'); if(!b) return; const mx=Math.max(300,...S.months.map(m=>Math.abs(m.profit)));
-  b.innerHTML=Array.from({length:12},(_,i)=>{ const m=S.months[i]; const nw=S.phase===5||i===S.months.length-1;   // 영업 중에는 새로 생긴 막대만, 결산에서는 전부 차례로 자란다
+  const o=S.months.length?Math.floor((S.months.length-1)/12)*12:0;   // 이어 하면 지금 해의 열두 달만 보여 준다
+  b.innerHTML=Array.from({length:12},(_,i)=>{ const m=S.months[o+i]; const nw=S.phase===5||o+i===S.months.length-1;   // 영업 중에는 새로 생긴 막대만, 결산에서는 전부 차례로 자란다
     return `<div title="${m?won(m.profit):''}">${m?`<i class="${m.profit>=0?'p':'n'} ${nw?'new':''}" style="height:${Math.abs(m.profit)/mx*50}%;--i:${S.phase===5?i:0}"></i>`:''}<em>${i+1}</em></div>`; }).join('');
-  const l=$('log'); if(l) l.innerHTML=S.log.slice(0,6).map(e=>`<li>${e.m}월 · ${e.t}<br><small>${e.d}</small></li>`).join(''); }
+  const l=$('log'); if(l) l.innerHTML=S.log.slice(0,6).map(e=>`<li>${mLab(e.m)} · ${e.t}<br><small>${e.d}</small></li>`).join(''); }
 function paintCtl(){ const c=$('ctl'), f=document.activeElement; if(f&&f.id==='mname') return;   // 이름을 짓는 중에는 다시 그리지 않는다
   if(c){ c.innerHTML=controls(); } document.querySelectorAll('[data-seg=speed]').forEach(b=>b.classList.toggle('sel',+b.dataset.v===S.speed)); }
 $('panel').addEventListener('click', e => { const b=e.target.closest('button'); if(!b) return;
@@ -1565,6 +1575,7 @@ $('panel').addEventListener('click', e => { const b=e.target.closest('button'); 
   if(b.dataset.menu) return startMenu(b.dataset.menu);
   if(b.id==='inst'&&INST){ const p=INST; INST=null; p.prompt(); p.userChoice.then(()=>render(),()=>render()); return; }
   if(b.dataset.cv){ const [k,v]=b.dataset.cv.split(':'); CHAR[k]=+v; saveChar(); chSync(); return render(); }
+  if(b.id==='cont') return contYear();
   if(b.id==='gout'){ lsSet('sim-g',0); lsSet('sim-dev',''); return location.reload(); }
   if(b.dataset.wear){ const id=b.dataset.wear, n=+id[1]; if(id[0]==='t') CHAR.hat=CHAR.hat===n?0:n; else CHAR[id[0]==='h'?'hair':'shirt']=n; S.shopOpen=1; S.shopMsg=''; saveChar(); chSync(); return render(); }
   if(b.dataset.buy){ const id=b.dataset.buy; S.shopOpen=1; if(J.coin.bal<PRICE(id)){ S.buyQ=''; S.shopMsg=`엽전이 ${PRICE(id)-J.coin.bal} 모자란다. 한 판 더 하면 모인다.`; return render(); } if(S.buyQ!==id){ S.buyQ=id; S.shopMsg=''; return render(); }
