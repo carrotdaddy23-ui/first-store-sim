@@ -1,5 +1,14 @@
 <meta charset="utf-8">
 <title>그럼에도불구하고사장할래</title>
+<meta name="description" content="퇴직금 들고 가게를 차리면 몇 달 버틸까. 실제 동네 지도 위에서 먼저 장사해 보는 창업 시뮬레이션 게임. 가입 없이 무료.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="퇴직금 들고 가게 차리면 몇 달 버틸까 | 그럼에도불구하고사장할래">
+<meta property="og:description" content="실제 동네 지도 위에서 먼저 장사해 보는 창업 시뮬레이션 게임. 가입 없이 무료.">
+<meta property="og:url" content="https://carrotdaddy23-ui.github.io/first-store-sim/">
+<meta property="og:image" content="https://carrotdaddy23-ui.github.io/first-store-sim/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#f2a900">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -757,6 +766,7 @@ const SEQ=[0,3,4];   // 첫 화면의 장: 안내·캐릭터, 저잣거리, 월�
 const DEV=(()=>{ let d=lsGet('sim-dev',''); if(!/^[a-z0-9]{16}$/.test(d)){ d=Array.from({length:16},()=>'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)]).join(''); lsSet('sim-dev',d); } return d; })();
 const post=(path,body)=>CAN?fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dev:DEV,...body})}).then(r=>r.json()).catch(()=>null):Promise.resolve(null);
 const ev=(k,s)=>{ post('/ev',{k,s:s||''}); };
+setTimeout(()=>{ try{ ev('visit',(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12)); }catch(e){} },1500);   // 어느 채널에서 왔는지(?s=yn 등). 채널 표는 config/창업시뮬-런칭홍보-2026-12-28.md
 ev('visit',(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12));
 /* 에피소드: 한 판의 플레이 기록. 이 기기에 20편까지 남기고, 공유 주소에서는 이름 없이 서버에도 올려 링크와 자리별 이야기에 쓴다 */
 const unesc=s=>String(s).replace(/<[^>]*>/g,'').replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c));
@@ -820,7 +830,7 @@ async function loadAlley(){ if(!CAN) return; const a=AREA; let j=null; try{ j=aw
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const qid=d=>'q'+([...d.t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)>>>0).toString(36);
 const WK=()=>{ const t=Date.now()+9*3600e3; return new Date(t-((new Date(t).getUTCDay()+6)%7)*864e5).toISOString().slice(0,10); };   // 이번 주 월요일(한국 시각)
-const VER='v4.3', NEWS=[
+const VER='v4.3.1', NEWS=[
 ['v4.3','12월 18일','알바 채용. 지원자 셋의 이력과 월급을 보고 뽑는다. 한 달 단기 채용과 내보내기가 생겼다'],
 ['v4.2','12월 18일','이어 하기. 한 해를 흑자로 끝내면 같은 가게로 2년차, 3년차를 계속한다. 장기 운영 순위가 생겼다'],
 ['v4.1','12월 18일','가격 폭을 넓혔다. 한 수마다 예상 매출이 보인다. 물가·금리·축제 사건, 상권 성격 반영, 소문에 바로 한마디'],
